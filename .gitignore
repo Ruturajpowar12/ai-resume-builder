@@ -5,6 +5,7 @@ node_modules/
 dist/
 dist-ssr/
 coverage/
+server/uploads/
 
 # Environment files and secrets
 .env
