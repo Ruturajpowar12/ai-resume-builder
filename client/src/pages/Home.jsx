@@ -3,10 +3,10 @@ import Hero from "../components/home/Hero";
 
 function Home() {
   return (
-    <div>
+    <main>
       <Banner />
       <Hero />
-    </div>
+    </main>
   );
 }
 
