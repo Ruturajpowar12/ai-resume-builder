@@ -10,4 +10,9 @@ export const env = {
   mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/careerpilot_ai',
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
+  llmBaseUrl: process.env.LLM_BASE_URL || 'https://api.openai.com/v1',
+  llmApiKey: process.env.LLM_API_KEY || '',
+  llmModel: process.env.LLM_MODEL || '',
+  llmTimeoutMs: Number(process.env.LLM_TIMEOUT_MS) || 30000,
+  llmMaxRetries: Number(process.env.LLM_MAX_RETRIES) || 2,
 };
