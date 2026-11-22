@@ -1,9 +1,7 @@
+import AuthForm from "../components/auth/AuthForm";
+
 function Login() {
-  return (
-    <div>
-      <h1>Login page</h1>
-    </div>
-  );
+  return <AuthForm />;
 }
 
 export default Login;
