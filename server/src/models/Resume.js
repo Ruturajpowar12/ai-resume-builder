@@ -1,5 +1,37 @@
 import mongoose from 'mongoose';
 
+const educationSchema = new mongoose.Schema({
+  institution: String,
+  degree: String,
+  fieldOfStudy: String,
+  startDate: String,
+  endDate: String,
+  details: String,
+}, { _id: false });
+
+const projectSchema = new mongoose.Schema({
+  name: String,
+  description: String,
+  technologies: [String],
+  link: String,
+}, { _id: false });
+
+const experienceSchema = new mongoose.Schema({
+  company: String,
+  title: String,
+  startDate: String,
+  endDate: String,
+  description: String,
+  achievements: [String],
+}, { _id: false });
+
+const extractedDataSchema = new mongoose.Schema({
+  skills: [String],
+  education: [educationSchema],
+  projects: [projectSchema],
+  experience: [experienceSchema],
+}, { _id: false });
+
 const resumeSchema = new mongoose.Schema(
   {
     userId: {
@@ -32,6 +64,10 @@ const resumeSchema = new mongoose.Schema(
     rawText: {
       type: String,
       default: '',
+    },
+    extractedData: {
+      type: extractedDataSchema,
+      default: null,
     },
   },
   { timestamps: true },
