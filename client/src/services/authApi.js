@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
 export async function submitAuthForm(path, values) {
   let response;
@@ -9,7 +9,9 @@ export async function submitAuthForm(path, values) {
       body: JSON.stringify(values),
     });
   } catch {
-    throw new Error("Could not reach CareerPilot AI. Check that the API server is running.");
+    throw new Error(
+      "Could not reach CareerPilot AI. Check that the API server is running.",
+    );
   }
 
   let result;
