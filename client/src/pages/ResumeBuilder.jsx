@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FileUp, LoaderCircle, Sparkles } from "lucide-react";
+import { Download, FileUp, LoaderCircle, Sparkles } from "lucide-react";
 import { useAuth } from "../context/useAuth";
 import { processResume, uploadResume } from "../services/resumeApi";
 
@@ -21,10 +21,10 @@ function formatEducation(items = []) {
         item.degree,
         item.fieldOfStudy,
         item.institution,
-        [item.startDate, item.endDate].filter(Boolean).join(" – "),
+        [item.startDate, item.endDate].filter(Boolean).join(" - "),
       ]
         .filter(Boolean)
-        .join(" · "),
+        .join(" | "),
     )
     .join("\n");
 }
@@ -34,7 +34,7 @@ function formatProjects(items = []) {
     .map((item) =>
       [item.name, item.description, item.technologies?.join(", ")]
         .filter(Boolean)
-        .join(" — "),
+        .join(" - "),
     )
     .join("\n\n");
 }
@@ -45,12 +45,12 @@ function formatExperience(items = []) {
       [
         item.title,
         item.company,
-        [item.startDate, item.endDate].filter(Boolean).join(" – "),
+        [item.startDate, item.endDate].filter(Boolean).join(" - "),
         item.description,
         ...(item.achievements || []),
       ]
         .filter(Boolean)
-        .join(" · "),
+        .join(" | "),
     )
     .join("\n\n");
 }
@@ -132,6 +132,7 @@ function ResumeBuilder() {
     .split(",")
     .map((skill) => skill.trim())
     .filter(Boolean);
+  const canPrint = Object.values(draft).some((value) => value.trim());
 
   return (
     <main>
@@ -148,6 +149,16 @@ function ResumeBuilder() {
             content and review it live.
           </p>
         </div>
+        <div className="flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={() => window.print()}
+          disabled={!canPrint || Boolean(busyStep)}
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Download size={18} />
+          Print / save PDF
+        </button>
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-emerald-700">
           {busyStep ? (
             <LoaderCircle className="animate-spin" size={18} />
@@ -155,7 +166,7 @@ function ResumeBuilder() {
             <FileUp size={18} />
           )}
           {busyStep
-            ? "Working…"
+            ? "Working..."
             : fileName
               ? "Upload another"
               : "Upload PDF or DOCX"}
@@ -167,6 +178,7 @@ function ResumeBuilder() {
             disabled={Boolean(busyStep)}
           />
         </label>
+        </div>
       </div>
 
       {(busyStep || error || status) && (
@@ -234,7 +246,7 @@ function ResumeBuilder() {
               name="summary"
               value={draft.summary}
               onChange={updateField}
-              placeholder="A short introduction based on your experience and goals…"
+              placeholder="A short introduction based on your experience and goals..."
               rows={4}
             />
             <SectionField
@@ -281,7 +293,7 @@ function ResumeBuilder() {
               Resume
             </span>
           </div>
-          <article className="min-h-[760px] bg-white px-7 py-9 shadow-md sm:px-10 sm:py-11">
+          <article id="resume-preview" className="min-h-[760px] bg-white px-7 py-9 shadow-md sm:px-10 sm:py-11">
             <header className="border-b-2 border-emerald-600 pb-5">
               <h2 className="break-words text-3xl font-bold text-slate-950">
                 {draft.fullName || "Your Name"}
