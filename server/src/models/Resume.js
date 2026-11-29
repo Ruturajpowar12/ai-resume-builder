@@ -32,6 +32,21 @@ const extractedDataSchema = new mongoose.Schema({
   experience: [experienceSchema],
 }, { _id: false });
 
+const improvedSectionSchema = new mongoose.Schema({
+  improvedContent: { type: String, required: true },
+  suggestions: [String],
+  notes: String,
+  updatedAt: { type: Date, default: Date.now },
+}, { _id: false });
+
+const improvedSectionsSchema = new mongoose.Schema({
+  summary: improvedSectionSchema,
+  skills: improvedSectionSchema,
+  education: improvedSectionSchema,
+  projects: improvedSectionSchema,
+  experience: improvedSectionSchema,
+}, { _id: false });
+
 const resumeSchema = new mongoose.Schema(
   {
     userId: {
@@ -68,6 +83,10 @@ const resumeSchema = new mongoose.Schema(
     extractedData: {
       type: extractedDataSchema,
       default: null,
+    },
+    improvedSections: {
+      type: improvedSectionsSchema,
+      default: () => ({}),
     },
   },
   { timestamps: true },

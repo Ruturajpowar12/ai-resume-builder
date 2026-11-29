@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import Resume from '../models/Resume.js';
 import { extractResumeText } from '../services/resumeParsingService.js';
 import { extractResumeData } from '../services/resumeExtractionService.js';
+import { improveResumeSection } from '../services/sectionImprovementService.js';
 import { getResumeFilePath, saveUploadedResume } from '../services/resumeService.js';
 
 export async function uploadResume(request, response, next) {
@@ -63,6 +64,42 @@ export async function extractResume(request, response, next) {
     resume.extractedData = result.data;
     await resume.save();
     return response.status(200).json({ resume });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function improveResume(request, response, next) {
+  if (!mongoose.isValidObjectId(request.params.resumeId)) {
+    return response.status(400).json({ message: 'Resume id is invalid.' });
+  }
+
+  const body = request.body ?? {};
+  const allowedSections = ['summary', 'skills', 'education', 'projects', 'experience'];
+  if (typeof body.section !== 'string' || !allowedSections.includes(body.section)) {
+    return response.status(400).json({ message: 'Choose summary, skills, education, projects, or experience.' });
+  }
+  if (body.jobDescription !== undefined && (typeof body.jobDescription !== 'string' || body.jobDescription.length > 10_000)) {
+    return response.status(400).json({ message: 'Job description must be 10,000 characters or less.' });
+  }
+
+  try {
+    const resume = await Resume.findOne({ _id: request.params.resumeId, userId: request.userId });
+    if (!resume) return response.status(404).json({ message: 'Resume not found.' });
+
+    const content = body.content ?? resume.extractedData?.[body.section];
+    const result = await improveResumeSection(body.section, content, body.jobDescription || '');
+    if (!result.success) {
+      const statusCode = result.error.startsWith('Add content') || result.error.includes('characters or less') ? 400 : 502;
+      return response.status(statusCode).json({ message: result.error });
+    }
+
+    resume.set(`improvedSections.${body.section}`, {
+      ...result.data,
+      updatedAt: new Date(),
+    });
+    await resume.save();
+    return response.status(200).json({ section: body.section, improvement: resume.improvedSections[body.section] });
   } catch (error) {
     return next(error);
   }
