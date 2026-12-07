@@ -8,6 +8,7 @@ import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
 import Register from "./pages/Register";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
+import ATSReport from "./pages/ATSReport";
 
 function App() {
   return (
@@ -26,6 +27,7 @@ function App() {
         >
           <Route index element={<Dashboard />} />
           <Route path="builder/:resumeId" element={<ResumeBuilder />} />
+          <Route path="resume/:resumeId/ats" element={<ATSReport />} />
         </Route>
 
         <Route path="/view/:resumeId" element={<Preview />} />

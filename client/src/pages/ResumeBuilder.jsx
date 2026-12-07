@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Download, FileUp, LoaderCircle, Sparkles } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import { processResume, uploadResume } from "../services/resumeApi";
 
@@ -150,6 +151,7 @@ function ResumeBuilder() {
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
+        {resumeId && <Link to={`/app/resume/${resumeId}/ats`} className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-indigo-700">Check ATS match</Link>}
         <button
           type="button"
           onClick={() => window.print()}
