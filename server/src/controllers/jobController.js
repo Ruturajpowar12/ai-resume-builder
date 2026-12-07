@@ -5,14 +5,17 @@ import { scoreJobMatch } from '../services/jobMatchingService.js';
 
 export async function getJobMatches(request, response, next) {
   const { resumeId } = request.query;
-  if (typeof resumeId !== 'string' || !mongoose.isValidObjectId(resumeId)) {
-    return response.status(400).json({ message: 'Provide a valid resumeId query parameter.' });
+  if (resumeId !== undefined && (typeof resumeId !== 'string' || !mongoose.isValidObjectId(resumeId))) {
+    return response.status(400).json({ message: 'Resume id is invalid.' });
   }
 
   try {
-    const resume = await Resume.findOne({ _id: resumeId, userId: request.userId })
-      .select('extractedData.skills');
-    if (!resume) return response.status(404).json({ message: 'Resume not found.' });
+    const resumeFilter = { userId: request.userId };
+    if (resumeId) resumeFilter._id = resumeId;
+    const resume = await Resume.findOne(resumeFilter)
+      .select('extractedData.skills')
+      .sort({ createdAt: -1 });
+    if (!resume) return response.status(404).json({ message: 'Upload a resume before finding job matches.' });
 
     const candidateSkills = resume.extractedData?.skills;
     if (!Array.isArray(candidateSkills) || candidateSkills.length === 0) {
@@ -37,7 +40,7 @@ export async function getJobMatches(request, response, next) {
     }));
 
     matches.sort((first, second) => second.matchScore - first.matchScore);
-    return response.status(200).json({ matches });
+    return response.status(200).json({ resumeId: resume.id, matches });
   } catch (error) {
     return next(error);
   }
