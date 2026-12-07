@@ -7,6 +7,7 @@ import careerReportRoutes from './routes/careerReportRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
 import jobRoutes from './routes/jobRoutes.js';
 import prepRoutes from './routes/prepRoutes.js';
+import progressRoutes from './routes/progressRoutes.js';
 import resumeRoutes from './routes/resumeRoutes.js';
 
 const app = express();
@@ -18,6 +19,7 @@ app.use('/api/reports', careerReportRoutes);
 app.use('/api/health', healthRoutes);
 app.use('/api/jobs', jobRoutes);
 app.use('/api/prep', prepRoutes);
+app.use('/api/progress', progressRoutes);
 app.use('/api/resumes', resumeRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
