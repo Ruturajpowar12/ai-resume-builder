@@ -11,6 +11,10 @@ server/uploads/
 .env
 .env.*
 !.env.example
+*.key
+*.pem
+*.p12
+*.pfx
 
 # Logs and local runtime files
 *.log
