@@ -137,7 +137,6 @@ const resumeSchema = new mongoose.Schema(
       type: String,
       required() { return !this.isBuilderOnly; },
       unique: true,
-      sparse: true,
     },
     mimeType: {
       type: String,

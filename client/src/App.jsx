@@ -12,6 +12,7 @@ import ATSReport from "./pages/ATSReport";
 import JobMatches from "./pages/JobMatches";
 import Practice from "./pages/Practice";
 import CareerReport from "./pages/CareerReport";
+import PublicResume from "./pages/PublicResume";
 
 function App() {
   return (
@@ -37,6 +38,7 @@ function App() {
         </Route>
 
         <Route path="/view/:resumeId" element={<Preview />} />
+        <Route path="/share/:shareId" element={<PublicResume />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </>

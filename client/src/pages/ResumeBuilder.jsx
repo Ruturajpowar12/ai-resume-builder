@@ -1,371 +1,334 @@
-import { useState } from "react";
-import { Download, FileUp, LoaderCircle, Sparkles } from "lucide-react";
-import { Link } from "react-router-dom";
-import { useAuth } from "../context/useAuth";
-import { processResume, uploadResume } from "../services/resumeApi";
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Copy, Download, FileUp, ImagePlus, LoaderCircle, Plus, Sparkles, Trash2 } from 'lucide-react';
+import ResumeSheet from '../components/resume/ResumeSheet';
+import { useAuth } from '../context/useAuth';
+import { createBuilderResume, enhanceResumeSection, getBuilderResume, processResume, saveBuilderResume, uploadResume } from '../services/resumeApi';
+import { processProfilePhoto } from '../services/photoService';
 
-const initialDraft = {
-  fullName: "",
-  email: "",
-  headline: "",
-  summary: "",
-  skills: "",
-  education: "",
-  projects: "",
-  experience: "",
-};
+const emptyData = (user) => ({
+  personalInfo: { fullName: user?.name || '', email: user?.email || '', phone: '', location: '', profession: '', linkedin: '', website: '', photoDataUrl: '' },
+  summary: '', experience: [], education: [], projects: [], skills: [], template: 'modern', accentColor: '#059669',
+});
 
-function formatEducation(items = []) {
-  return items
-    .map((item) =>
-      [
-        item.degree,
-        item.fieldOfStudy,
-        item.institution,
-        [item.startDate, item.endDate].filter(Boolean).join(" - "),
-      ]
-        .filter(Boolean)
-        .join(" | "),
-    )
-    .join("\n");
+function makeKey() {
+  return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
 }
 
-function formatProjects(items = []) {
-  return items
-    .map((item) =>
-      [item.name, item.description, item.technologies?.join(", ")]
-        .filter(Boolean)
-        .join(" - "),
-    )
-    .join("\n\n");
+function migrateExtractedResume(resume, user) {
+  const current = resume.builderData?.toObject?.() || resume.builderData || {};
+  const hasSavedContent = current.summary || current.personalInfo?.fullName || current.skills?.length || current.experience?.length || current.education?.length || current.projects?.length;
+  if (hasSavedContent || !resume.extractedData) return current;
+  return {
+    ...current,
+    summary: '',
+    skills: current.skills?.length ? current.skills : resume.extractedData.skills || [],
+    education: current.education?.length ? current.education : (resume.extractedData.education || []).map((item) => ({ ...item, _key: makeKey() })),
+    projects: current.projects?.length ? current.projects : (resume.extractedData.projects || []).map((item) => ({ ...item, type: 'Personal project', url: item.link || '', _key: makeKey() })),
+    experience: current.experience?.length ? current.experience : (resume.extractedData.experience || []).map((item) => ({ ...item, isCurrent: item.endDate?.toLowerCase() === 'present', _key: makeKey() })),
+    personalInfo: { ...emptyData(user).personalInfo, ...(current.personalInfo || {}) },
+  };
 }
 
-function formatExperience(items = []) {
-  return items
-    .map((item) =>
-      [
-        item.title,
-        item.company,
-        [item.startDate, item.endDate].filter(Boolean).join(" - "),
-        item.description,
-        ...(item.achievements || []),
-      ]
-        .filter(Boolean)
-        .join(" | "),
-    )
-    .join("\n\n");
-}
-
-function SectionField({ label, name, value, onChange, placeholder, rows = 3 }) {
-  return (
-    <label className="block text-sm font-medium text-slate-700">
-      {label}
-      <textarea
-        className="mt-2 w-full resize-y rounded-xl border border-slate-300 bg-white px-4 py-3 font-normal leading-6 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
-        name={name}
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        rows={rows}
-      />
-    </label>
-  );
+function normalizeData(value, user) {
+  const fallback = emptyData(user);
+  return {
+    ...fallback,
+    ...(value || {}),
+    personalInfo: { ...fallback.personalInfo, ...(value?.personalInfo || {}) },
+    experience: (value?.experience || []).map((item) => ({ ...item, _key: item._id || item._key || makeKey() })),
+    education: (value?.education || []).map((item) => ({ ...item, _key: item._id || item._key || makeKey() })),
+    projects: (value?.projects || []).map((item) => ({ ...item, technologies: item.technologies || [], _key: item._id || item._key || makeKey() })),
+    skills: value?.skills || [],
+  };
 }
 
 function ResumeBuilder() {
+  const { resumeId: routeResumeId } = useParams();
+  const navigate = useNavigate();
   const { user, token } = useAuth();
-  const [draft, setDraft] = useState({
-    ...initialDraft,
-    fullName: user?.name || "",
-    email: user?.email || "",
-  });
-  const [resumeId, setResumeId] = useState("");
-  const [fileName, setFileName] = useState("");
-  const [busyStep, setBusyStep] = useState("");
-  const [error, setError] = useState("");
-  const [status, setStatus] = useState("");
+  const createPromise = useRef(null);
+  const [resumeId, setResumeId] = useState(routeResumeId === 'new' ? '' : routeResumeId);
+  const [data, setData] = useState(() => emptyData(user));
+  const [visibility, setVisibility] = useState('private');
+  const [shareId, setShareId] = useState('');
+  const [ready, setReady] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [busyAction, setBusyAction] = useState('');
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
 
-  function updateField(event) {
-    setDraft((current) => ({
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      setLoading(true);
+      setError('');
+      try {
+        if (routeResumeId === 'new') {
+          if (!createPromise.current) createPromise.current = createBuilderResume(token);
+          const result = await createPromise.current;
+          if (!active) return;
+          setResumeId(result.resume._id);
+          navigate(`/app/builder/${result.resume._id}`, { replace: true });
+          return;
+        }
+        const result = await getBuilderResume(routeResumeId, token);
+        if (!active) return;
+        const source = migrateExtractedResume(result.resume, user);
+        setData(normalizeData(source, user));
+        setVisibility(result.resume.visibility || 'private');
+        setShareId(result.resume.publicShareId || '');
+        setResumeId(routeResumeId);
+        setReady(true);
+      } catch (loadError) {
+        if (active) setError(loadError.message);
+        createPromise.current = null;
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    load();
+    return () => { active = false; };
+  }, [navigate, routeResumeId, token, user]);
+
+  useEffect(() => {
+    if (!ready || !resumeId) return undefined;
+    const timer = window.setTimeout(async () => {
+      setSaving(true);
+      try {
+        const result = await saveBuilderResume(resumeId, data, visibility, token);
+        setShareId(result.shareId || '');
+        setStatus('All changes saved.');
+        setError('');
+      } catch (saveError) {
+        setError(saveError.message);
+      } finally {
+        setSaving(false);
+      }
+    }, 750);
+    return () => window.clearTimeout(timer);
+  }, [data, ready, resumeId, token, visibility]);
+
+  function updatePersonal(field, value) {
+    setData((current) => ({ ...current, personalInfo: { ...current.personalInfo, [field]: value } }));
+  }
+
+  function updateEntry(section, index, field, value) {
+    setData((current) => ({
       ...current,
-      [event.target.name]: event.target.value,
+      [section]: current[section].map((item, itemIndex) => itemIndex === index
+        ? { ...item, [field]: value, ...(field === 'isCurrent' && value ? { endDate: '' } : {}) }
+        : item),
     }));
   }
 
-  async function handleUpload(event) {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  function addEntry(section, fields) {
+    setData((current) => ({ ...current, [section]: [...current[section], { ...fields, _key: makeKey() }] }));
+  }
 
-    setError("");
-    setStatus("");
-    setFileName(file.name);
+  function removeEntry(section, index) {
+    setData((current) => ({ ...current, [section]: current[section].filter((_item, itemIndex) => itemIndex !== index) }));
+  }
+
+  async function saveNow(nextVisibility = visibility) {
+    if (!resumeId) return null;
+    setSaving(true);
+    setError('');
     try {
-      setBusyStep("Uploading resume…");
-      const uploaded = await uploadResume(file, token);
-      const id = uploaded.resume._id;
-      setResumeId(id);
-
-      setBusyStep("Reading resume text…");
-      await processResume(id, "parse", token);
-
-      setBusyStep("Finding your experience and skills…");
-      const extracted = await processResume(id, "extract", token);
-      const data = extracted.resume.extractedData || {};
-      setDraft((current) => ({
-        ...current,
-        skills: (data.skills || []).join(", "),
-        education: formatEducation(data.education),
-        projects: formatProjects(data.projects),
-        experience: formatExperience(data.experience),
-      }));
-      setStatus(
-        "Resume sections are ready to review. Edit any field and the preview updates as you type.",
-      );
-    } catch (uploadError) {
-      setError(uploadError.message);
+      const result = await saveBuilderResume(resumeId, data, nextVisibility, token);
+      setVisibility(nextVisibility);
+      setShareId(result.shareId || '');
+      setStatus('All changes saved.');
+      return result;
+    } catch (saveError) {
+      setError(saveError.message);
+      return null;
     } finally {
-      setBusyStep("");
-      event.target.value = "";
+      setSaving(false);
     }
   }
 
-  const skillList = draft.skills
-    .split(",")
-    .map((skill) => skill.trim())
-    .filter(Boolean);
-  const canPrint = Object.values(draft).some((value) => value.trim());
+  async function toggleSharing() {
+    const nextVisibility = visibility === 'public' ? 'private' : 'public';
+    const result = await saveNow(nextVisibility);
+    if (result && nextVisibility === 'public') setStatus('Your resume is public. Copy the share link below.');
+    if (result && nextVisibility === 'private') setStatus('Your resume is private. The old public link has been revoked.');
+  }
+
+  async function handleEnhance(section, content, experienceIndex = null) {
+    if (!content.trim()) return;
+    setBusyAction(experienceIndex === null ? 'summary' : `experience-${experienceIndex}`);
+    setError('');
+    try {
+      const result = await enhanceResumeSection(resumeId, section, content, token);
+      if (experienceIndex === null) setData((current) => ({ ...current, summary: result.improvement.improvedContent }));
+      else updateEntry('experience', experienceIndex, 'description', result.improvement.improvedContent);
+      setStatus('AI improvement added. Review it before sharing your resume.');
+    } catch (enhanceError) {
+      setError(enhanceError.message);
+    } finally {
+      setBusyAction('');
+    }
+  }
+
+  async function handlePhoto(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setBusyAction('photo');
+    setError('');
+    try {
+      const result = await processProfilePhoto(file);
+      updatePersonal('photoDataUrl', result.dataUrl);
+      setStatus(result.backgroundRemoved
+        ? 'Photo centered and plain background made transparent.'
+        : 'Photo centered. Transparent PNG/WebP backgrounds are preserved.');
+    } catch (photoError) {
+      setError(photoError.message);
+    } finally {
+      setBusyAction('');
+      event.target.value = '';
+    }
+  }
+
+  async function handleImport(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setBusyAction('import');
+    setError('');
+    try {
+      const uploaded = await uploadResume(file, token);
+      const id = uploaded.resume._id;
+      await processResume(id, 'parse', token);
+      await processResume(id, 'extract', token);
+      navigate(`/app/builder/${id}`);
+    } catch (importError) {
+      setError(importError.message);
+    } finally {
+      setBusyAction('');
+      event.target.value = '';
+    }
+  }
+
+  async function copyShareLink() {
+    if (!shareId) return;
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/share/${shareId}`);
+      setStatus('Public link copied.');
+    } catch {
+      setError('Could not copy the link. Select and copy it from the field.');
+    }
+  }
+
+  if (loading) return <div className="grid min-h-72 place-items-center text-emerald-700"><LoaderCircle className="animate-spin" /></div>;
+  if (error && !ready) return <div className="rounded-xl bg-red-50 p-5 text-sm text-red-800" role="alert">{error}</div>;
+
+  const sharingUrl = shareId ? `${window.location.origin}/share/${shareId}` : '';
 
   return (
     <main>
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
-            Resume workspace
-          </p>
-          <h1 className="mt-2 text-3xl font-bold text-slate-950">
-            Build your resume
-          </h1>
-          <p className="mt-2 max-w-2xl text-slate-600">
-            Upload an existing resume to extract a starting point, then edit the
-            content and review it live.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-        {resumeId && <Link to={`/app/resume/${resumeId}/ats`} className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-indigo-700">Check ATS match</Link>}
-        <button
-          type="button"
-          onClick={() => window.print()}
-          disabled={!canPrint || Boolean(busyStep)}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <Download size={18} />
-          Print / save PDF
-        </button>
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-emerald-700">
-          {busyStep ? (
-            <LoaderCircle className="animate-spin" size={18} />
-          ) : (
-            <FileUp size={18} />
-          )}
-          {busyStep
-            ? "Working..."
-            : fileName
-              ? "Upload another"
-              : "Upload PDF or DOCX"}
-          <input
-            className="sr-only"
-            type="file"
-            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            onChange={handleUpload}
-            disabled={Boolean(busyStep)}
-          />
-        </label>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div><p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">Resume workspace</p><h1 className="mt-2 text-3xl font-bold text-slate-950">Build your resume</h1><p className="mt-2 max-w-2xl text-slate-600">Edit structured sections and watch the preview update. Changes save automatically.</p></div>
+        <div className="flex flex-wrap gap-2">
+          <LinkButton href={resumeId ? `/app/resume/${resumeId}/ats` : undefined} disabled={!resumeId} label="Check ATS" />
+          <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"><Download size={16} /> Download / print</button>
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"><FileUp size={16} />Import PDF/DOCX<input type="file" className="sr-only" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={handleImport} disabled={Boolean(busyAction)} /></label>
         </div>
       </div>
 
-      {(busyStep || error || status) && (
-        <div
-          className={`mb-6 rounded-xl px-4 py-3 text-sm ${error ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-800"}`}
-          role={error ? "alert" : "status"}
-        >
-          {busyStep || error || status}
+      {(busyAction || error || status || saving) && <div className={`mb-5 rounded-xl px-4 py-3 text-sm ${error ? 'bg-red-50 text-red-800' : 'bg-emerald-50 text-emerald-800'}`} role={error ? 'alert' : 'status'}>{error || (busyAction === 'photo' ? 'Centering and processing photo…' : busyAction === 'import' ? 'Reading and extracting resume…' : saving ? 'Saving changes…' : status)}</div>}
+
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+        <div><p className="font-semibold text-slate-900">Live sharing</p><p className="mt-1 text-xs text-slate-500">Your resume is private until you turn public sharing on.</p></div>
+        <button type="button" role="switch" aria-checked={visibility === 'public'} onClick={toggleSharing} disabled={saving} className={`rounded-full px-4 py-2 text-sm font-semibold ${visibility === 'public' ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'}`}>{visibility === 'public' ? 'Public · turn off' : 'Private · make public'}</button>
+        {sharingUrl && <div className="flex w-full gap-2"><input className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-600" aria-label="Public resume URL" readOnly value={sharingUrl} /><button type="button" onClick={copyShareLink} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700"><Copy size={14} />Copy</button></div>}
+      </div>
+
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+        <div className="space-y-5">
+          <Panel title="Personal information" description="Use links that employers can open.">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextInput label="Full name" value={data.personalInfo.fullName} onChange={(value) => updatePersonal('fullName', value)} maxLength={100} />
+              <TextInput label="Email" type="email" value={data.personalInfo.email} onChange={(value) => updatePersonal('email', value)} maxLength={254} />
+              <TextInput label="Phone" value={data.personalInfo.phone} onChange={(value) => updatePersonal('phone', value)} maxLength={40} />
+              <TextInput label="Location" value={data.personalInfo.location} onChange={(value) => updatePersonal('location', value)} maxLength={120} />
+              <TextInput label="Profession" value={data.personalInfo.profession} onChange={(value) => updatePersonal('profession', value)} maxLength={160} placeholder="MCA graduate · Full-stack developer" />
+              <TextInput label="LinkedIn URL" type="url" value={data.personalInfo.linkedin} onChange={(value) => updatePersonal('linkedin', value)} maxLength={500} />
+              <TextInput label="Website URL" type="url" value={data.personalInfo.website} onChange={(value) => updatePersonal('website', value)} maxLength={500} />
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-4">
+              {data.personalInfo.photoDataUrl && <img className="size-16 rounded-full border border-slate-200 object-cover object-[50%_35%]" style={{ background: `${data.accentColor}33` }} src={data.personalInfo.photoDataUrl} alt="Profile preview" />}
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><ImagePlus size={16} />{data.personalInfo.photoDataUrl ? 'Replace photo' : 'Add photo'}<input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhoto} disabled={Boolean(busyAction)} /></label>
+              {data.personalInfo.photoDataUrl && <button type="button" className="text-sm text-slate-500 underline" onClick={() => updatePersonal('photoDataUrl', '')}>Remove photo</button>}
+              <p className="max-w-xs text-xs leading-5 text-slate-500">Square center crop; plain-color edge backgrounds are removed in your browser. Transparent PNG/WebP stays transparent.</p>
+            </div>
+          </Panel>
+
+          <Panel title="Professional summary" description="A short overview of your focus and experience.">
+            <TextArea value={data.summary} onChange={(value) => setData((current) => ({ ...current, summary: value }))} rows={4} maxLength={5000} placeholder="Summarize your experience, strengths, and goals." />
+            <EnhanceButton busy={busyAction === 'summary'} disabled={!data.summary.trim() || Boolean(busyAction)} onClick={() => handleEnhance('summary', data.summary)} label="AI Enhance" />
+          </Panel>
+
+          <Panel title="Professional experience" description="Add multiple roles and mark your current position.">
+            <div className="space-y-4">{data.experience.map((item, index) => <div key={item._id || item._key} className="rounded-xl border border-slate-200 p-4"><EntryHeader title={`Role ${index + 1}`} onRemove={() => removeEntry('experience', index)} /><div className="grid gap-3 sm:grid-cols-2"><TextInput label="Company" value={item.company} onChange={(value) => updateEntry('experience', index, 'company', value)} /><TextInput label="Job title" value={item.title} onChange={(value) => updateEntry('experience', index, 'title', value)} /><TextInput label="Start date" type="month" value={item.startDate} onChange={(value) => updateEntry('experience', index, 'startDate', value)} /><TextInput label="End date" type="month" value={item.endDate} onChange={(value) => updateEntry('experience', index, 'endDate', value)} disabled={item.isCurrent} /></div><label className="mt-3 inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={item.isCurrent} onChange={(event) => updateEntry('experience', index, 'isCurrent', event.target.checked)} />I currently work here</label><TextArea className="mt-3" label="Job description and achievements" value={item.description} onChange={(value) => updateEntry('experience', index, 'description', value)} rows={4} maxLength={5000} /><EnhanceButton busy={busyAction === `experience-${index}`} disabled={!item.description.trim() || Boolean(busyAction)} onClick={() => handleEnhance('experience', item.description, index)} label="Enhance with AI" /></div>)}</div>
+            <AddButton onClick={() => addEntry('experience', { company: '', title: '', startDate: '', endDate: '', isCurrent: false, description: '' })} label="Add experience" />
+          </Panel>
+
+          <Panel title="Education" description="Include your degree, institute, and dates.">
+            <div className="space-y-4">{data.education.map((item, index) => <div key={item._id || item._key} className="rounded-xl border border-slate-200 p-4"><EntryHeader title={`Education ${index + 1}`} onRemove={() => removeEntry('education', index)} /><div className="grid gap-3 sm:grid-cols-2"><TextInput label="Institute" value={item.institution} onChange={(value) => updateEntry('education', index, 'institution', value)} /><TextInput label="Degree" value={item.degree} onChange={(value) => updateEntry('education', index, 'degree', value)} /><TextInput label="Field of study" value={item.fieldOfStudy} onChange={(value) => updateEntry('education', index, 'fieldOfStudy', value)} /><TextInput label="Start date" type="month" value={item.startDate} onChange={(value) => updateEntry('education', index, 'startDate', value)} /><TextInput label="End date" type="month" value={item.endDate} onChange={(value) => updateEntry('education', index, 'endDate', value)} /></div><TextArea className="mt-3" label="Academic details" value={item.details} onChange={(value) => updateEntry('education', index, 'details', value)} rows={2} maxLength={2000} /></div>)}</div>
+            <AddButton onClick={() => addEntry('education', { institution: '', degree: '', fieldOfStudy: '', startDate: '', endDate: '', details: '' })} label="Add education" />
+          </Panel>
+
+          <Panel title="Projects" description="Describe your contribution, project type, and technologies.">
+            <div className="space-y-4">{data.projects.map((item, index) => <div key={item._id || item._key} className="rounded-xl border border-slate-200 p-4"><EntryHeader title={`Project ${index + 1}`} onRemove={() => removeEntry('projects', index)} /><div className="grid gap-3 sm:grid-cols-2"><TextInput label="Project title" value={item.name} onChange={(value) => updateEntry('projects', index, 'name', value)} /><TextInput label="Project type" value={item.type} onChange={(value) => updateEntry('projects', index, 'type', value)} placeholder="Academic, personal, open source" /><TextInput label="Project URL" type="url" value={item.url} onChange={(value) => updateEntry('projects', index, 'url', value)} /><TextInput label="Technologies (comma separated)" value={(item.technologies || []).join(', ')} onChange={(value) => updateEntry('projects', index, 'technologies', value.split(',').map((part) => part.trim()).filter(Boolean))} /></div><TextArea className="mt-3" label="Project description" value={item.description} onChange={(value) => updateEntry('projects', index, 'description', value)} rows={3} maxLength={5000} /></div>)}</div>
+            <AddButton onClick={() => addEntry('projects', { name: '', type: '', description: '', technologies: [], url: '' })} label="Add project" />
+          </Panel>
+
+          <Panel title="Skills" description="List technical and professional skills, separated by commas.">
+            <TextInput label="Skills" value={data.skills.join(', ')} onChange={(value) => setData((current) => ({ ...current, skills: [...new Set(value.split(',').map((skill) => skill.trim()).filter(Boolean))].slice(0, 60) }))} placeholder="React, Node.js, communication" />
+          </Panel>
         </div>
-      )}
-      {resumeId && (
-        <p className="mb-5 text-xs text-slate-500">
-          Uploaded resume is ready for editing.
-        </p>
-      )}
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)]">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <div className="mb-6 flex items-center gap-3">
-            <span className="rounded-xl bg-emerald-50 p-2 text-emerald-700">
-              <Sparkles size={19} />
-            </span>
-            <div>
-              <h2 className="font-semibold text-slate-900">Resume details</h2>
-              <p className="text-sm text-slate-500">
-                Your edits appear in the preview instantly.
-              </p>
-            </div>
+        <section className="rounded-2xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6 xl:sticky xl:top-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-900">Live preview</h2><p className="text-sm text-slate-500">Changes appear as you type</p></div><span className="rounded-full bg-white px-3 py-1 text-xs font-medium capitalize text-slate-600">{data.template}</span></div>
+          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-white p-3">
+            <label className="text-xs font-semibold text-slate-600">Layout<select className="ml-2 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800" value={data.template} onChange={(event) => setData((current) => ({ ...current, template: event.target.value }))}><option value="modern">Modern</option><option value="minimal">Minimal</option></select></label>
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600">Theme<input className="size-8 cursor-pointer rounded border-0 p-0" type="color" aria-label="Accent color" value={data.accentColor} onChange={(event) => setData((current) => ({ ...current, accentColor: event.target.value }))} /></label>
+            {['#059669', '#2563eb', '#7c3aed', '#be123c', '#0f172a'].map((color) => <button type="button" key={color} aria-label={`Set theme ${color}`} onClick={() => setData((current) => ({ ...current, accentColor: color }))} className="size-6 rounded-full border-2 border-white shadow" style={{ backgroundColor: color }} />)}
           </div>
-          <div className="space-y-5">
-            <label className="block text-sm font-medium text-slate-700">
-              Full name
-              <input
-                className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
-                name="fullName"
-                value={draft.fullName}
-                onChange={updateField}
-                maxLength={100}
-              />
-            </label>
-            <label className="block text-sm font-medium text-slate-700">
-              Email
-              <input
-                className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
-                name="email"
-                type="email"
-                value={draft.email}
-                onChange={updateField}
-                maxLength={254}
-              />
-            </label>
-            <label className="block text-sm font-medium text-slate-700">
-              Professional headline
-              <input
-                className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
-                name="headline"
-                value={draft.headline}
-                onChange={updateField}
-                placeholder="e.g. MCA graduate focused on full-stack development"
-                maxLength={180}
-              />
-            </label>
-            <SectionField
-              label="Professional summary"
-              name="summary"
-              value={draft.summary}
-              onChange={updateField}
-              placeholder="A short introduction based on your experience and goals..."
-              rows={4}
-            />
-            <SectionField
-              label="Skills (comma separated)"
-              name="skills"
-              value={draft.skills}
-              onChange={updateField}
-              placeholder="React, Node.js, MongoDB"
-              rows={2}
-            />
-            <SectionField
-              label="Education"
-              name="education"
-              value={draft.education}
-              onChange={updateField}
-              placeholder="Degree, institution, dates, and relevant details"
-            />
-            <SectionField
-              label="Projects"
-              name="projects"
-              value={draft.projects}
-              onChange={updateField}
-              placeholder="Project name, your contribution, and technologies"
-              rows={4}
-            />
-            <SectionField
-              label="Experience"
-              name="experience"
-              value={draft.experience}
-              onChange={updateField}
-              placeholder="Role, organization, dates, and achievements"
-              rows={4}
-            />
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6 xl:sticky xl:top-6">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="font-semibold text-slate-900">Live preview</h2>
-              <p className="text-sm text-slate-500">Updates while you edit</p>
-            </div>
-            <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-500">
-              Resume
-            </span>
-          </div>
-          <article id="resume-preview" className="min-h-[760px] bg-white px-7 py-9 shadow-md sm:px-10 sm:py-11">
-            <header className="border-b-2 border-emerald-600 pb-5">
-              <h2 className="break-words text-3xl font-bold text-slate-950">
-                {draft.fullName || "Your Name"}
-              </h2>
-              {draft.headline && (
-                <p className="mt-1 text-emerald-700">{draft.headline}</p>
-              )}
-              {draft.email && (
-                <p className="mt-2 text-sm text-slate-500">{draft.email}</p>
-              )}
-            </header>
-            {draft.summary && (
-              <PreviewSection title="Profile">
-                <p className="whitespace-pre-wrap">{draft.summary}</p>
-              </PreviewSection>
-            )}
-            {skillList.length > 0 && (
-              <PreviewSection title="Skills">
-                <div className="flex flex-wrap gap-2">
-                  {skillList.map((skill, index) => (
-                    <span
-                      className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800"
-                      key={`${skill}-${index}`}
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </PreviewSection>
-            )}
-            {draft.education && (
-              <PreviewSection title="Education">
-                <p className="whitespace-pre-wrap">{draft.education}</p>
-              </PreviewSection>
-            )}
-            {draft.projects && (
-              <PreviewSection title="Projects">
-                <p className="whitespace-pre-wrap">{draft.projects}</p>
-              </PreviewSection>
-            )}
-            {draft.experience && (
-              <PreviewSection title="Experience">
-                <p className="whitespace-pre-wrap">{draft.experience}</p>
-              </PreviewSection>
-            )}
-            {!draft.summary &&
-              !draft.education &&
-              !draft.projects &&
-              !draft.experience &&
-              skillList.length === 0 && (
-                <p className="mt-12 text-center text-sm text-slate-400">
-                  Your resume preview will take shape as you add details.
-                </p>
-              )}
-          </article>
+          <ResumeSheet data={data} />
         </section>
       </div>
     </main>
   );
 }
 
-function PreviewSection({ title, children }) {
-  return (
-    <section className="mt-6">
-      <h3 className="mb-2 border-b border-slate-200 pb-1 text-xs font-bold uppercase tracking-widest text-slate-700">
-        {title}
-      </h3>
-      <div className="text-sm leading-6 text-slate-700">{children}</div>
-    </section>
-  );
+function Panel({ title, description, children }) {
+  return <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="mb-4"><h2 className="font-semibold text-slate-900">{title}</h2><p className="mt-1 text-xs leading-5 text-slate-500">{description}</p></div>{children}</section>;
+}
+
+function TextInput({ label, value, onChange, type = 'text', maxLength = 500, placeholder, disabled = false }) {
+  return <label className="block text-xs font-medium text-slate-700">{label}<input className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-800 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 disabled:bg-slate-100" type={type} value={value || ''} onChange={(event) => onChange(event.target.value)} maxLength={maxLength} placeholder={placeholder} disabled={disabled} /></label>;
+}
+
+function TextArea({ label, value, onChange, rows = 3, maxLength = 5000, placeholder, className = '' }) {
+  return <label className={`block text-xs font-medium text-slate-700 ${className}`}>{label && <span className="mb-1.5 block">{label}</span>}<textarea className="w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal leading-6 text-slate-800 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" value={value || ''} onChange={(event) => onChange(event.target.value)} rows={rows} maxLength={maxLength} placeholder={placeholder} /></label>;
+}
+
+function EntryHeader({ title, onRemove }) {
+  return <div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-semibold text-slate-800">{title}</h3><button type="button" onClick={onRemove} aria-label={`Remove ${title}`} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-700"><Trash2 size={16} /></button></div>;
+}
+
+function AddButton({ onClick, label }) {
+  return <button type="button" onClick={onClick} className="mt-4 inline-flex items-center gap-2 rounded-lg border border-emerald-200 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"><Plus size={16} />{label}</button>;
+}
+
+function EnhanceButton({ onClick, disabled, busy, label }) {
+  return <button type="button" onClick={onClick} disabled={disabled} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">{busy ? <LoaderCircle className="animate-spin" size={14} /> : <Sparkles size={14} />}{busy ? 'Enhancing…' : label}</button>;
+}
+
+function LinkButton({ href, disabled, label }) {
+  return <a aria-disabled={disabled} className={`inline-flex items-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 ${disabled ? 'pointer-events-none opacity-50' : 'hover:bg-slate-50'}`} href={href}>{label}</a>;
 }
 
 export default ResumeBuilder;

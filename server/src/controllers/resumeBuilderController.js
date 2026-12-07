@@ -5,7 +5,11 @@ import { validateBuilderData } from '../services/resumeBuilderService.js';
 
 export async function createBuilderResume(request, response, next) {
   try {
-    const resume = await Resume.create({ userId: request.userId, isBuilderOnly: true });
+    const resume = await Resume.create({
+      userId: request.userId,
+      isBuilderOnly: true,
+      storedName: `builder-${randomBytes(18).toString('hex')}`,
+    });
     return response.status(201).json({ resume });
   } catch (error) {
     return next(error);
