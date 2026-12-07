@@ -26,6 +26,15 @@ const experienceSchema = new mongoose.Schema({
 }, { _id: false });
 
 const extractedDataSchema = new mongoose.Schema({
+  personalInfo: {
+    fullName: String,
+    email: String,
+    phone: String,
+    location: String,
+    profession: String,
+    linkedin: String,
+    website: String,
+  },
   skills: [String],
   education: [educationSchema],
   projects: [projectSchema],

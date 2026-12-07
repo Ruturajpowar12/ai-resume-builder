@@ -13,6 +13,7 @@ import JobMatches from "./pages/JobMatches";
 import Practice from "./pages/Practice";
 import CareerReport from "./pages/CareerReport";
 import PublicResume from "./pages/PublicResume";
+import Profile from "./pages/Profile";
 
 function App() {
   return (
@@ -30,6 +31,7 @@ function App() {
           }
         >
           <Route index element={<Dashboard />} />
+          <Route path="profile" element={<Profile />} />
           <Route path="builder/:resumeId" element={<ResumeBuilder />} />
           <Route path="resume/:resumeId/ats" element={<ATSReport />} />
           <Route path="jobs" element={<JobMatches />} />

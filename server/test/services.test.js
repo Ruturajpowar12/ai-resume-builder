@@ -10,6 +10,7 @@ import { requestChatCompletion } from '../src/services/llmService.js';
 import { scoreJobMatch } from '../src/services/jobMatchingService.js';
 import { extractResumeText } from '../src/services/resumeParsingService.js';
 import { validateBuilderData } from '../src/services/resumeBuilderService.js';
+import { validateProfileUpdate } from '../src/services/profileService.js';
 
 function makeOnePagePdf(text) {
   const stream = `BT /F1 12 Tf 50 250 Td (${text}) Tj ET`;
@@ -94,6 +95,18 @@ test('accepts the Classic resume template', () => {
 
   assert.equal(result.success, true);
   assert.equal(result.data.template, 'classic');
+});
+
+test('validates editable profile fields and normalizes profile links', () => {
+  const result = validateProfileUpdate({
+    fullName: 'Riya Sharma',
+    email: 'riya@example.com',
+    linkedin: 'linkedin.com/in/riya',
+  });
+
+  assert.equal(result.success, true);
+  assert.equal(result.data.linkedin, 'https://linkedin.com/in/riya');
+  assert.equal(validateProfileUpdate({ email: 'invalid-email' }).success, false);
 });
 
 test('reports a rejected LLM key clearly without exposing it', async (t) => {

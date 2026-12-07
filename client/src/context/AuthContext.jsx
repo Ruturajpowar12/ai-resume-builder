@@ -38,6 +38,15 @@ export function AuthProvider({ children }) {
     navigate("/login", { replace: true });
   }, [navigate]);
 
+  const updateUser = useCallback((user) => {
+    setSession((current) => {
+      if (!current) return current;
+      const updated = { ...current, user };
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      return updated;
+    });
+  }, []);
+
   const value = useMemo(() => ({
     token: session?.token || null,
     user: session?.user || null,
@@ -45,7 +54,8 @@ export function AuthProvider({ children }) {
     login,
     register,
     logout,
-  }), [session, login, register, logout]);
+    updateUser,
+  }), [session, login, register, logout, updateUser]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -7,7 +7,16 @@ import { createBuilderResume, enhanceResumeSection, getBuilderResume, processRes
 import { processProfilePhoto } from '../services/photoService';
 
 const emptyData = (user) => ({
-  personalInfo: { fullName: user?.name || '', email: user?.email || '', phone: '', location: '', profession: '', linkedin: '', website: '', photoDataUrl: '' },
+  personalInfo: {
+    fullName: user?.profile?.fullName || user?.name || '',
+    email: user?.profile?.email || user?.email || '',
+    phone: user?.profile?.phone || '',
+    location: user?.profile?.location || '',
+    profession: user?.profile?.profession || '',
+    linkedin: user?.profile?.linkedin || '',
+    website: user?.profile?.website || '',
+    photoDataUrl: '',
+  },
   summary: '', experience: [], education: [], projects: [], skills: [], template: 'modern', accentColor: '#059669',
 });
 
@@ -17,16 +26,22 @@ function makeKey() {
 
 function migrateExtractedResume(resume, user) {
   const current = resume.builderData?.toObject?.() || resume.builderData || {};
-  const hasSavedContent = current.summary || current.personalInfo?.fullName || current.skills?.length || current.experience?.length || current.education?.length || current.projects?.length;
-  if (hasSavedContent || !resume.extractedData) return current;
+  const extracted = resume.extractedData || {};
+  const defaultPersonal = emptyData(user).personalInfo;
+  const extractedPersonal = extracted.personalInfo || {};
+  const currentPersonal = current.personalInfo || {};
+  const personalInfo = { ...defaultPersonal };
+  for (const field of Object.keys(defaultPersonal)) {
+    personalInfo[field] = currentPersonal[field] || extractedPersonal[field] || defaultPersonal[field];
+  }
   return {
     ...current,
-    summary: '',
-    skills: current.skills?.length ? current.skills : resume.extractedData.skills || [],
-    education: current.education?.length ? current.education : (resume.extractedData.education || []).map((item) => ({ ...item, _key: makeKey() })),
-    projects: current.projects?.length ? current.projects : (resume.extractedData.projects || []).map((item) => ({ ...item, type: 'Personal project', url: item.link || '', _key: makeKey() })),
-    experience: current.experience?.length ? current.experience : (resume.extractedData.experience || []).map((item) => ({ ...item, isCurrent: item.endDate?.toLowerCase() === 'present', _key: makeKey() })),
-    personalInfo: { ...emptyData(user).personalInfo, ...(current.personalInfo || {}) },
+    summary: current.summary || '',
+    skills: current.skills?.length ? current.skills : extracted.skills || [],
+    education: current.education?.length ? current.education : (extracted.education || []).map((item) => ({ ...item, _key: makeKey() })),
+    projects: current.projects?.length ? current.projects : (extracted.projects || []).map((item) => ({ ...item, type: 'Personal project', url: item.link || '', _key: makeKey() })),
+    experience: current.experience?.length ? current.experience : (extracted.experience || []).map((item) => ({ ...item, isCurrent: item.endDate?.toLowerCase() === 'present', _key: makeKey() })),
+    personalInfo,
   };
 }
 
@@ -63,7 +78,7 @@ function clearLocalDraftIfUnchanged(key, snapshot) {
 function ResumeBuilder() {
   const { resumeId: routeResumeId } = useParams();
   const navigate = useNavigate();
-  const { user, token } = useAuth();
+  const { user, token, updateUser } = useAuth();
   const createPromise = useRef(null);
   const saveQueue = useRef(Promise.resolve());
   const [resumeId, setResumeId] = useState(routeResumeId === 'new' ? '' : routeResumeId);
@@ -236,7 +251,8 @@ function ResumeBuilder() {
       const uploaded = await uploadResume(file, token);
       const id = uploaded.resume._id;
       await processResume(id, 'parse', token);
-      await processResume(id, 'extract', token);
+      const extracted = await processResume(id, 'extract', token);
+      if (extracted.user) updateUser(extracted.user);
       navigate(`/app/builder/${id}`);
     } catch (importError) {
       setError(importError.message);

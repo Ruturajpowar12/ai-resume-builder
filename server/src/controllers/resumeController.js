@@ -6,6 +6,7 @@ import { extractResumeData } from '../services/resumeExtractionService.js';
 import { improveResumeSection } from '../services/sectionImprovementService.js';
 import { analyzeAts } from '../services/atsService.js';
 import { getResumeFilePath, saveUploadedResume } from '../services/resumeService.js';
+import { fillProfileFromResume, profileResponse } from '../services/profileService.js';
 
 export async function uploadResume(request, response, next) {
   if (!request.file) {
@@ -64,7 +65,8 @@ export async function extractResume(request, response, next) {
 
     resume.extractedData = result.data;
     await resume.save();
-    return response.status(200).json({ resume });
+    const user = await fillProfileFromResume(request.userId, result.data.personalInfo);
+    return response.status(200).json({ resume, profile: user ? profileResponse(user) : null, user: user?.toJSON() });
   } catch (error) {
     return next(error);
   }

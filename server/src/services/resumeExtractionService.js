@@ -3,19 +3,21 @@ import { parseJsonSafely, requestChatCompletion } from './llmService.js';
 
 const MAX_SOURCE_LENGTH = 100_000;
 const EMPTY_RESUME = Object.freeze({
+  personalInfo: Object.freeze({ fullName: '', email: '', phone: '', location: '', profession: '', linkedin: '', website: '' }),
   skills: [],
   education: [],
   projects: [],
   experience: [],
 });
 
-const EXTRACTION_INSTRUCTIONS = `Extract resume facts into four arrays: skills, education, projects, and experience.
+const EXTRACTION_INSTRUCTIONS = `Extract resume facts into personalInfo and four sections: skills, education, projects, and experience.
 Use only information stated in the resume. Never invent names, dates, employers, degrees, metrics, or skills.
 Use an empty string when a text field is not stated and an empty array when a list is not stated.
+personalInfo uses fullName, email, phone, location, profession, linkedin, and website. Use only contact details explicitly present in the resume.
 Each education item uses institution, degree, fieldOfStudy, startDate, endDate, details.
 Each project item uses name, description, technologies (array of strings), link.
 Each experience item uses company, title, startDate, endDate, description, achievements (array of strings).
-Return a JSON object with skills (array of strings), education (array), projects (array), and experience (array).`;
+Return a JSON object with personalInfo (object), skills (array), education (array), projects (array), and experience (array).`;
 
 function cleanText(value, maxLength = 2000) {
   return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
@@ -55,6 +57,26 @@ function failedExtraction(message) {
 function normalizeResume(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
 
+  const sourcePersonal = value.personalInfo && typeof value.personalInfo === 'object' && !Array.isArray(value.personalInfo)
+    ? value.personalInfo
+    : {};
+  const personalLimits = { fullName: 80, email: 254, phone: 40, location: 120, profession: 160, linkedin: 500, website: 500 };
+  const personalInfo = {};
+  for (const field of ['fullName', 'email', 'phone', 'location', 'profession', 'linkedin', 'website']) {
+    personalInfo[field] = cleanText(sourcePersonal[field], personalLimits[field]);
+  }
+  if (personalInfo.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(personalInfo.email)) personalInfo.email = '';
+  for (const field of ['linkedin', 'website']) {
+    if (!personalInfo[field]) continue;
+    const candidate = /^https?:\/\//i.test(personalInfo[field]) ? personalInfo[field] : `https://${personalInfo[field]}`;
+    try {
+      const url = new URL(candidate);
+      personalInfo[field] = ['http:', 'https:'].includes(url.protocol) ? url.toString() : '';
+    } catch {
+      personalInfo[field] = '';
+    }
+  }
+
   const skills = cleanTextList(value.skills);
   const education = normalizeRecords(value.education, [
     'institution', 'degree', 'fieldOfStudy', 'startDate', 'endDate', 'details',
@@ -77,6 +99,7 @@ function normalizeResume(value) {
   }
 
   return {
+    personalInfo,
     skills: uniqueSkills,
     education,
     projects,
