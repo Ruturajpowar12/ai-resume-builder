@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { analyzeAts } from '../src/services/atsService.js';
+import { scoreJobMatch } from '../src/services/jobMatchingService.js';
+import { extractResumeText } from '../src/services/resumeParsingService.js';
+
+function makeOnePagePdf(text) {
+  const stream = `BT /F1 12 Tf 50 250 Td (${text}) Tj ET`;
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream`,
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  for (let index = 0; index < objects.length; index += 1) {
+    offsets.push(Buffer.byteLength(pdf));
+    pdf += `${index + 1} 0 obj\n${objects[index]}\nendobj\n`;
+  }
+  const xrefOffset = Buffer.byteLength(pdf);
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets.slice(1)) pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+  return Buffer.from(pdf);
+}
+
+async function withTempFile(t, filename, content) {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'careerpilot-test-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const filePath = path.join(directory, filename);
+  await writeFile(filePath, content);
+  return filePath;
+}
+
+test('parses readable PDF text', async (t) => {
+  const filePath = await withTempFile(t, 'resume.pdf', makeOnePagePdf('Skills React Node.js'));
+  const text = await extractResumeText(filePath, 'application/pdf');
+  assert.match(text, /React/);
+  assert.match(text, /Node\.js/);
+});
+
+test('rejects unsupported resume types with a client-safe error', async (t) => {
+  const filePath = await withTempFile(t, 'resume.txt', Buffer.from('resume text'));
+  await assert.rejects(
+    extractResumeText(filePath, 'text/plain'),
+    (error) => error.statusCode === 422 && /PDF and DOCX/.test(error.message),
+  );
+});
+
+test('matches normalized skills exactly and reports missing requirements', () => {
+  assert.deepEqual(scoreJobMatch([' JS ', 'NodeJS', 'Java'], ['JavaScript', 'Node.js', 'Python', 'Java']), {
+    matchScore: 75,
+    matchedSkills: ['JavaScript', 'Node.js', 'Java'],
+    missingSkills: ['Python'],
+  });
+});
+
+test('returns an estimated ATS score and useful missing keywords', () => {
+  const result = analyzeAts({
+    resumeText: 'jane@example.com\nExperience\nEducation\nSkills\nProjects\n- Built a React app with Node.js.',
+    jobDescription: 'React Node.js Java Developer',
+  });
+  assert.equal(result.success, true);
+  assert.equal(result.data.scoreLabel, 'estimated');
+  assert.ok(result.data.score >= 0 && result.data.score <= 100);
+  assert.ok(result.data.keywordsFound.includes('React'));
+  assert.ok(result.data.missingKeywords.includes('Java'));
+});
+
+test('rejects empty ATS input instead of producing a misleading score', () => {
+  assert.equal(analyzeAts({ resumeText: '', jobDescription: 'JavaScript developer' }).success, false);
+});
