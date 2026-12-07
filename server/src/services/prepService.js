@@ -25,7 +25,7 @@ export async function generatePrepQuestions({ category, skills, count = 5 }) {
   const questionCount = Math.min(10, Math.max(3, Number(count) || 5));
   const result = await requestJsonCompletion({
     systemPrompt: `You are a placement preparation coach. ${categoryInstructions[category]} Return JSON with a "questions" array. Each item must include prompt, answerKey, explanation, and topic. Add a choices array for multiple-choice questions; for coding problems, describe constraints and examples in the prompt. Do not include personal data or claim questions came from a real exam.`,
-    userPrompt: { category, skills: safeSkills, count: questionCount },
+    userPrompt: JSON.stringify({ category, skills: safeSkills, count: questionCount }),
     temperature: 0.5,
   });
 
@@ -48,4 +48,44 @@ export async function generatePrepQuestions({ category, skills, count = 5 }) {
     return { success: false, data: null, error: 'The question provider returned malformed questions.' };
   }
   return { success: true, data: { questions }, error: null };
+}
+
+export async function evaluatePrepAnswers({ category, questions, answers }) {
+  const answerById = new Map(answers.map((item) => [String(item.questionId), item.answer.trim()]));
+  const evaluationInput = questions.map((question) => ({
+    questionId: String(question.id),
+    prompt: question.prompt,
+    answerKey: question.answerKey,
+    candidateAnswer: answerById.get(String(question.id)),
+  }));
+  const result = await requestJsonCompletion({
+    systemPrompt: `You are a supportive placement coach evaluating ${category} practice. Assess each candidate answer against the supplied answer guide. For coding, judge the approach and code by inspection only; do not claim execution. Return JSON with an "evaluations" array containing one item for every questionId, each with score (0-100), correct (boolean), feedback (brief actionable string), and weakAreas (array of short topic strings). Be fair to equivalent correct answers.`,
+    userPrompt: JSON.stringify({ evaluations: evaluationInput }),
+    temperature: 0.2,
+  });
+  const rawEvaluations = Array.isArray(result.data?.evaluations) ? result.data.evaluations : [];
+  if (!result.success || rawEvaluations.length !== questions.length) {
+    return { success: false, data: null, error: 'The evaluation provider returned an incomplete report.' };
+  }
+
+  const byId = new Map(rawEvaluations.map((item) => [String(item?.questionId || ''), item]));
+  const evaluations = questions.map((question) => {
+    const item = byId.get(String(question.id));
+    const score = Number(item?.score);
+    if (!item || !Number.isFinite(score) || typeof item.feedback !== 'string') return null;
+    return {
+      questionId: String(question.id),
+      score: Math.max(0, Math.min(100, Math.round(score))),
+      correct: typeof item.correct === 'boolean' ? item.correct : score >= 70,
+      feedback: cleanText(item.feedback, 2000) || 'Review this answer and try explaining your reasoning more clearly.',
+      weakAreas: Array.isArray(item.weakAreas)
+        ? item.weakAreas.map((area) => cleanText(area, 120)).filter(Boolean).slice(0, 8)
+        : [],
+    };
+  });
+
+  if (evaluations.some((item) => item === null)) {
+    return { success: false, data: null, error: 'The evaluation provider returned malformed feedback.' };
+  }
+  return { success: true, data: { evaluations }, error: null };
 }

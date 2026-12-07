@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import PrepSession from '../models/PrepSession.js';
 import Resume from '../models/Resume.js';
-import { generatePrepQuestions } from '../services/prepService.js';
+import { evaluatePrepAnswers, generatePrepQuestions } from '../services/prepService.js';
 
 export async function generateQuestions(request, response, next) {
   const { category } = request.params;
@@ -36,6 +36,77 @@ export async function generateQuestions(request, response, next) {
     });
     const questions = session.questions.map(({ id, prompt, choices, topic }) => ({ id, prompt, choices, topic }));
     return response.status(201).json({ sessionId: session.id, category, questions });
+  } catch (error) {
+    if (error.statusCode === 503) return response.status(503).json({ message: error.message });
+    return next(error);
+  }
+}
+
+export async function evaluateAnswers(request, response, next) {
+  const { sessionId } = request.params;
+  const answers = request.body?.answers;
+  if (!mongoose.isValidObjectId(sessionId)) {
+    return response.status(400).json({ message: 'Prep session id is invalid.' });
+  }
+  if (!Array.isArray(answers) || answers.length < 3 || answers.length > 10) {
+    return response.status(400).json({ message: 'Submit an answer for every question in this session.' });
+  }
+
+  try {
+    const session = await PrepSession.findOne({ _id: sessionId, userId: request.userId });
+    if (!session) return response.status(404).json({ message: 'Prep session not found.' });
+    if (session.status === 'evaluated') {
+      return response.status(409).json({ message: 'This prep session has already been evaluated.' });
+    }
+    if (answers.length !== session.questions.length) {
+      return response.status(400).json({ message: 'Submit exactly one answer for every question.' });
+    }
+
+    const questionIds = new Set(session.questions.map((question) => String(question.id)));
+    const seenIds = new Set();
+    for (const item of answers) {
+      if (!item || typeof item.questionId !== 'string' || !questionIds.has(item.questionId) || seenIds.has(item.questionId)) {
+        return response.status(400).json({ message: 'Answers must reference each session question once.' });
+      }
+      if (typeof item.answer !== 'string' || !item.answer.trim() || item.answer.length > 10000) {
+        return response.status(400).json({ message: 'Each answer must contain between 1 and 10,000 characters.' });
+      }
+      seenIds.add(item.questionId);
+    }
+
+    const result = await evaluatePrepAnswers({ category: session.category, questions: session.questions, answers });
+    if (!result.success) return response.status(502).json({ message: result.error });
+
+    const evaluationById = new Map(result.data.evaluations.map((item) => [item.questionId, item]));
+    session.questions.forEach((question) => {
+      const evaluation = evaluationById.get(String(question.id));
+      question.userAnswer = answers.find((item) => item.questionId === String(question.id)).answer.trim();
+      question.score = evaluation.score;
+      question.correct = evaluation.correct;
+      question.feedback = evaluation.feedback;
+      question.weakAreas = evaluation.weakAreas;
+    });
+    session.finalScore = Math.round(session.questions.reduce((total, question) => total + question.score, 0) / session.questions.length);
+    session.status = 'evaluated';
+    session.evaluatedAt = new Date();
+    await session.save();
+
+    const weakAreas = [...new Set(session.questions.flatMap((question) => question.weakAreas))];
+    return response.status(200).json({
+      sessionId: session.id,
+      category: session.category,
+      finalScore: session.finalScore,
+      weakAreas,
+      evaluations: session.questions.map(({ id, prompt, userAnswer, score, correct, feedback, weakAreas: areas }) => ({
+        questionId: id,
+        prompt,
+        userAnswer,
+        score,
+        correct,
+        feedback,
+        weakAreas: areas,
+      })),
+    });
   } catch (error) {
     if (error.statusCode === 503) return response.status(503).json({ message: error.message });
     return next(error);
