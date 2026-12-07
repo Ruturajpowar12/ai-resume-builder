@@ -10,6 +10,25 @@ function makeError(message, statusCode = 502, retryable = false) {
   return error;
 }
 
+function providerHttpMessage(status) {
+  if (status === 401) return 'The LLM provider rejected the API key. Check that LLM_API_KEY belongs to LLM_BASE_URL.';
+  if (status === 403) return 'The LLM provider denied access. Check account permissions, quota, and model access.';
+  if (status === 404) return 'The LLM endpoint or model was not found. Check LLM_BASE_URL and LLM_MODEL.';
+  if (status === 429) return 'The LLM provider rate-limited the request. Check quota or try again later.';
+  return `LLM provider returned HTTP ${status}.`;
+}
+
+function networkFailureMessage(error) {
+  if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
+    return 'The LLM provider request timed out. Check LLM_TIMEOUT_MS and provider availability.';
+  }
+  const code = error?.cause?.code || error?.code;
+  if (['EACCES', 'ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT'].includes(code)) {
+    return `The LLM provider connection failed (${code}). Check outbound network access, DNS, and firewall settings.`;
+  }
+  return 'The LLM provider could not be reached after retrying. Check the provider URL and network connection.';
+}
+
 function wait(milliseconds) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
@@ -97,7 +116,7 @@ export async function requestChatCompletion({ messages, temperature = 0.2, jsonM
 
       if (!response.ok) {
         const retryable = RETRYABLE_STATUSES.has(response.status);
-        const error = makeError(`LLM provider returned HTTP ${response.status}.`, 502, retryable);
+        const error = makeError(providerHttpMessage(response.status), 502, retryable);
         if (!retryable || attempt === env.llmMaxRetries) throw error;
         await wait(BASE_RETRY_DELAY_MS * (2 ** attempt));
         continue;
@@ -111,10 +130,8 @@ export async function requestChatCompletion({ messages, temperature = 0.2, jsonM
       }
       return getMessageContent(result);
     } catch (error) {
-      if (error.statusCode && !error.retryable) throw error;
-      if (attempt === env.llmMaxRetries) {
-        throw makeError('The LLM provider could not be reached after retrying.');
-      }
+      if (error.statusCode && (!error.retryable || attempt === env.llmMaxRetries)) throw error;
+      if (attempt === env.llmMaxRetries) throw makeError(networkFailureMessage(error), 503);
       await wait(BASE_RETRY_DELAY_MS * (2 ** attempt));
     }
   }

@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { env } from '../src/config/env.js';
 import { analyzeAts } from '../src/services/atsService.js';
+import { requestChatCompletion } from '../src/services/llmService.js';
 import { scoreJobMatch } from '../src/services/jobMatchingService.js';
 import { extractResumeText } from '../src/services/resumeParsingService.js';
 
@@ -74,4 +77,39 @@ test('returns an estimated ATS score and useful missing keywords', () => {
 
 test('rejects empty ATS input instead of producing a misleading score', () => {
   assert.equal(analyzeAts({ resumeText: '', jobDescription: 'JavaScript developer' }).success, false);
+});
+
+test('reports a rejected LLM key clearly without exposing it', async (t) => {
+  const original = {
+    baseUrl: env.llmBaseUrl,
+    apiKey: env.llmApiKey,
+    model: env.llmModel,
+    retries: env.llmMaxRetries,
+  };
+  const provider = createServer((request, response) => {
+    response.writeHead(401, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify({ error: 'invalid_api_key' }));
+  });
+  await new Promise((resolve) => provider.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    env.llmBaseUrl = original.baseUrl;
+    env.llmApiKey = original.apiKey;
+    env.llmModel = original.model;
+    env.llmMaxRetries = original.retries;
+    await new Promise((resolve, reject) => provider.close((error) => error ? reject(error) : resolve()));
+  });
+
+  env.llmBaseUrl = `http://127.0.0.1:${provider.address().port}/v1`;
+  env.llmApiKey = 'test-only-secret';
+  env.llmModel = 'test-model';
+  env.llmMaxRetries = 0;
+
+  await assert.rejects(
+    requestChatCompletion({ messages: [{ role: 'user', content: 'hello' }] }),
+    (error) => {
+      assert.match(error.message, /rejected the API key/);
+      assert.doesNotMatch(error.message, /test-only-secret/);
+      return true;
+    },
+  );
 });
