@@ -4,6 +4,7 @@ import Resume from '../models/Resume.js';
 import { extractResumeText } from '../services/resumeParsingService.js';
 import { extractResumeData } from '../services/resumeExtractionService.js';
 import { improveResumeSection } from '../services/sectionImprovementService.js';
+import { analyzeAts } from '../services/atsService.js';
 import { getResumeFilePath, saveUploadedResume } from '../services/resumeService.js';
 
 export async function uploadResume(request, response, next) {
@@ -100,6 +101,49 @@ export async function improveResume(request, response, next) {
     });
     await resume.save();
     return response.status(200).json({ section: body.section, improvement: resume.improvedSections[body.section] });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function analyzeResumeAts(request, response, next) {
+  if (!mongoose.isValidObjectId(request.params.resumeId)) {
+    return response.status(400).json({ message: 'Resume id is invalid.' });
+  }
+
+  const jobDescription = request.body?.jobDescription;
+  if (typeof jobDescription !== 'string' || !jobDescription.trim() || jobDescription.length > 30_000) {
+    return response.status(400).json({ message: 'Provide a job description of 30,000 characters or less.' });
+  }
+
+  try {
+    const resume = await Resume.findOne({ _id: request.params.resumeId, userId: request.userId });
+    if (!resume) return response.status(404).json({ message: 'Resume not found.' });
+    if (!resume.rawText.trim()) {
+      return response.status(400).json({ message: 'Parse the resume before running ATS analysis.' });
+    }
+
+    const result = analyzeAts({ resumeText: resume.rawText, jobDescription: jobDescription.trim() });
+    if (!result.success) return response.status(400).json({ message: result.error });
+
+    resume.atsReports.push({ ...result.data, jobDescription: jobDescription.trim() });
+    await resume.save();
+    return response.status(201).json({ report: resume.atsReports[resume.atsReports.length - 1] });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function getAtsReports(request, response, next) {
+  if (!mongoose.isValidObjectId(request.params.resumeId)) {
+    return response.status(400).json({ message: 'Resume id is invalid.' });
+  }
+
+  try {
+    const resume = await Resume.findOne({ _id: request.params.resumeId, userId: request.userId })
+      .select('atsReports');
+    if (!resume) return response.status(404).json({ message: 'Resume not found.' });
+    return response.status(200).json({ reports: resume.atsReports });
   } catch (error) {
     return next(error);
   }

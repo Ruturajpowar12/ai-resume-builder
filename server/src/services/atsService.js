@@ -61,7 +61,7 @@ function getFormattingIssues(resumeText) {
   const issues = FORMATTING_CHECKS
     .filter(({ pattern }) => !pattern.test(resumeText))
     .map(({ code, title, fix }) => ({ code, title, fix }));
-  const bulletPattern = /(?:^|\n)\s*(?:[•▪*-]|\d+[.)])\s+/;
+  const bulletPattern = /(?:^|\n)\s*(?:[-*]|\u2022|\u25AA|\d+[.)])\s+/;
 
   if (!bulletPattern.test(resumeText)) {
     issues.push({

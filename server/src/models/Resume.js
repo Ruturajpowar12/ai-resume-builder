@@ -47,6 +47,30 @@ const improvedSectionsSchema = new mongoose.Schema({
   experience: improvedSectionSchema,
 }, { _id: false });
 
+const atsFormattingIssueSchema = new mongoose.Schema({
+  code: String,
+  title: String,
+  fix: String,
+}, { _id: false });
+
+const atsFixSchema = new mongoose.Schema({
+  type: { type: String, enum: ['keyword', 'formatting'] },
+  code: String,
+  message: String,
+}, { _id: false });
+
+const atsReportSchema = new mongoose.Schema({
+  jobDescription: { type: String, required: true, maxlength: 30_000 },
+  score: { type: Number, required: true, min: 0, max: 100 },
+  scoreLabel: { type: String, enum: ['estimated'], required: true },
+  keywordsFound: [String],
+  missingKeywords: [String],
+  formattingIssues: [atsFormattingIssueSchema],
+  fixes: [atsFixSchema],
+  note: String,
+  analyzedAt: { type: Date, default: Date.now },
+}, { _id: true });
+
 const resumeSchema = new mongoose.Schema(
   {
     userId: {
@@ -87,6 +111,10 @@ const resumeSchema = new mongoose.Schema(
     improvedSections: {
       type: improvedSectionsSchema,
       default: () => ({}),
+    },
+    atsReports: {
+      type: [atsReportSchema],
+      default: [],
     },
   },
   { timestamps: true },
