@@ -43,11 +43,29 @@ function normalizeData(value, user) {
   };
 }
 
+function readLocalDraft(key) {
+  try {
+    const draft = JSON.parse(window.localStorage.getItem(key) || 'null');
+    return draft?.data && typeof draft.data === 'object' ? draft : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearLocalDraftIfUnchanged(key, snapshot) {
+  try {
+    if (window.localStorage.getItem(key) === snapshot) window.localStorage.removeItem(key);
+  } catch {
+    // A successful server save should not be reported as failed if browser storage is unavailable.
+  }
+}
+
 function ResumeBuilder() {
   const { resumeId: routeResumeId } = useParams();
   const navigate = useNavigate();
   const { user, token } = useAuth();
   const createPromise = useRef(null);
+  const saveQueue = useRef(Promise.resolve());
   const [resumeId, setResumeId] = useState(routeResumeId === 'new' ? '' : routeResumeId);
   const [data, setData] = useState(() => emptyData(user));
   const [visibility, setVisibility] = useState('private');
@@ -75,10 +93,13 @@ function ResumeBuilder() {
         }
         const result = await getBuilderResume(routeResumeId, token);
         if (!active) return;
+        const draftKey = `careerpilot:resume-draft:${user?._id || user?.id || 'user'}:${routeResumeId}`;
+        const localDraft = readLocalDraft(draftKey);
         const source = migrateExtractedResume(result.resume, user);
-        setData(normalizeData(source, user));
-        setVisibility(result.resume.visibility || 'private');
+        setData(normalizeData(localDraft?.data || source, user));
+        setVisibility(localDraft?.visibility || result.resume.visibility || 'private');
         setShareId(result.resume.publicShareId || '');
+        if (localDraft) setStatus('Recovered your latest changes from this browser. Saving them now…');
         setResumeId(routeResumeId);
         setReady(true);
       } catch (loadError) {
@@ -94,10 +115,23 @@ function ResumeBuilder() {
 
   useEffect(() => {
     if (!ready || !resumeId) return undefined;
+    const draftKey = `careerpilot:resume-draft:${user?._id || user?.id || 'user'}:${resumeId}`;
+    const snapshot = JSON.stringify({ data, visibility });
+    let draftStored = true;
+    try {
+      window.localStorage.setItem(draftKey, snapshot);
+    } catch {
+      draftStored = false;
+    }
+
     const timer = window.setTimeout(async () => {
+      if (!draftStored) setError('Browser recovery storage is full. Your latest changes may not recover if you leave before saving.');
       setSaving(true);
       try {
-        const result = await saveBuilderResume(resumeId, data, visibility, token);
+        const saveTask = saveQueue.current.catch(() => {}).then(() => saveBuilderResume(resumeId, data, visibility, token));
+        saveQueue.current = saveTask;
+        const result = await saveTask;
+        clearLocalDraftIfUnchanged(draftKey, snapshot);
         setShareId(result.shareId || '');
         setStatus('All changes saved.');
         setError('');
@@ -108,7 +142,7 @@ function ResumeBuilder() {
       }
     }, 750);
     return () => window.clearTimeout(timer);
-  }, [data, ready, resumeId, token, visibility]);
+  }, [data, ready, resumeId, token, user, visibility]);
 
   function updatePersonal(field, value) {
     setData((current) => ({ ...current, personalInfo: { ...current.personalInfo, [field]: value } }));
@@ -136,7 +170,9 @@ function ResumeBuilder() {
     setSaving(true);
     setError('');
     try {
-      const result = await saveBuilderResume(resumeId, data, nextVisibility, token);
+      const saveTask = saveQueue.current.catch(() => {}).then(() => saveBuilderResume(resumeId, data, nextVisibility, token));
+      saveQueue.current = saveTask;
+      const result = await saveTask;
       setVisibility(nextVisibility);
       setShareId(result.shareId || '');
       setStatus('All changes saved.');
