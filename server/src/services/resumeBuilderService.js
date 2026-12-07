@@ -109,7 +109,7 @@ export function validateBuilderData(input) {
   }
 
   const template = input.template || 'modern';
-  if (!['modern', 'minimal'].includes(template)) return { success: false, error: 'Choose the Modern or Minimal template.' };
+  if (!['classic', 'modern', 'minimal'].includes(template)) return { success: false, error: 'Choose the Classic, Modern, or Minimal template.' };
   const accentColor = stringField(input.accentColor || '#059669', 'Theme color', 7);
   if (typeof accentColor === 'object' || !/^#[0-9a-fA-F]{6}$/.test(accentColor)) {
     return { success: false, error: 'Theme color must be a 6-digit hex color.' };

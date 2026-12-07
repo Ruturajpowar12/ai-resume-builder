@@ -9,6 +9,7 @@ import { analyzeAts } from '../src/services/atsService.js';
 import { requestChatCompletion } from '../src/services/llmService.js';
 import { scoreJobMatch } from '../src/services/jobMatchingService.js';
 import { extractResumeText } from '../src/services/resumeParsingService.js';
+import { validateBuilderData } from '../src/services/resumeBuilderService.js';
 
 function makeOnePagePdf(text) {
   const stream = `BT /F1 12 Tf 50 250 Td (${text}) Tj ET`;
@@ -77,6 +78,22 @@ test('returns an estimated ATS score and useful missing keywords', () => {
 
 test('rejects empty ATS input instead of producing a misleading score', () => {
   assert.equal(analyzeAts({ resumeText: '', jobDescription: 'JavaScript developer' }).success, false);
+});
+
+test('accepts the Classic resume template', () => {
+  const result = validateBuilderData({
+    personalInfo: {},
+    summary: '',
+    experience: [],
+    education: [],
+    projects: [],
+    skills: [],
+    template: 'classic',
+    accentColor: '#059669',
+  });
+
+  assert.equal(result.success, true);
+  assert.equal(result.data.template, 'classic');
 });
 
 test('reports a rejected LLM key clearly without exposing it', async (t) => {

@@ -76,7 +76,7 @@ const builderDataSchema = new mongoose.Schema({
   education: { type: [builderEducationSchema], default: [] },
   projects: { type: [builderProjectSchema], default: [] },
   skills: { type: [{ type: String, maxlength: 80 }], default: [] },
-  template: { type: String, enum: ['modern', 'minimal'], default: 'modern' },
+  template: { type: String, enum: ['classic', 'modern', 'minimal'], default: 'modern' },
   accentColor: { type: String, default: '#059669', match: /^#[0-9a-fA-F]{6}$/ },
 }, { _id: false });
 
