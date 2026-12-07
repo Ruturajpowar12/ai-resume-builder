@@ -11,6 +11,7 @@ import ProtectedRoute from "./components/auth/ProtectedRoute";
 import ATSReport from "./pages/ATSReport";
 import JobMatches from "./pages/JobMatches";
 import Practice from "./pages/Practice";
+import CareerReport from "./pages/CareerReport";
 
 function App() {
   return (
@@ -32,6 +33,7 @@ function App() {
           <Route path="resume/:resumeId/ats" element={<ATSReport />} />
           <Route path="jobs" element={<JobMatches />} />
           <Route path="practice" element={<Practice />} />
+          <Route path="report" element={<CareerReport />} />
         </Route>
 
         <Route path="/view/:resumeId" element={<Preview />} />
