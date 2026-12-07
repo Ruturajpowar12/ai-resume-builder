@@ -9,16 +9,19 @@ export async function generateQuestions(request, response, next) {
   if (!['aptitude', 'technical', 'coding'].includes(category)) {
     return response.status(400).json({ message: 'Choose aptitude, technical, or coding preparation.' });
   }
-  if (typeof resumeId !== 'string' || !mongoose.isValidObjectId(resumeId)) {
-    return response.status(400).json({ message: 'Provide a valid resumeId.' });
+  if (resumeId !== undefined && (typeof resumeId !== 'string' || !mongoose.isValidObjectId(resumeId))) {
+    return response.status(400).json({ message: 'Resume id is invalid.' });
   }
   if (count !== undefined && (!Number.isInteger(Number(count)) || Number(count) < 3 || Number(count) > 10)) {
     return response.status(400).json({ message: 'Question count must be between 3 and 10.' });
   }
 
   try {
-    const resume = await Resume.findOne({ _id: resumeId, userId: request.userId })
-      .select('extractedData.skills');
+    const resumeFilter = { userId: request.userId };
+    if (resumeId) resumeFilter._id = resumeId;
+    const resume = await Resume.findOne(resumeFilter)
+      .select('extractedData.skills')
+      .sort({ createdAt: -1 });
     if (!resume) return response.status(404).json({ message: 'Resume not found.' });
 
     const generated = await generatePrepQuestions({
