@@ -7,8 +7,8 @@ import { scoreJobMatch } from '../services/jobMatchingService.js';
 export async function getProgress(request, response, next) {
   try {
     const [resumes, resumeCount, sessions, latestReport] = await Promise.all([
-      Resume.find({ userId: request.userId }).sort({ createdAt: -1 }).limit(10)
-        .select('originalName extractedData.skills atsReports createdAt'),
+      Resume.find({ userId: request.userId }).sort({ updatedAt: -1 }).limit(10)
+        .select('originalName isBuilderOnly builderData extractedData.skills atsReports createdAt updatedAt'),
       Resume.countDocuments({ userId: request.userId }),
       PrepSession.find({ userId: request.userId }).sort({ createdAt: -1 }).limit(10)
         .select('category status finalScore createdAt'),
@@ -47,10 +47,19 @@ export async function getProgress(request, response, next) {
       },
       latestResume: latestResume ? {
         id: latestResume.id,
-        originalName: latestResume.originalName,
+        originalName: latestResume.originalName || latestResume.builderData?.personalInfo?.fullName || 'Untitled resume',
+        updatedAt: latestResume.updatedAt,
         skills: skills.slice(0, 12),
         createdAt: latestResume.createdAt,
       } : null,
+      recentResumes: resumes.map((resume) => ({
+        id: resume.id,
+        title: resume.builderData?.personalInfo?.fullName || resume.originalName || 'Untitled resume',
+        profession: resume.builderData?.personalInfo?.profession || '',
+        template: resume.builderData?.template || 'modern',
+        updatedAt: resume.updatedAt,
+        isBuilderOnly: resume.isBuilderOnly,
+      })),
       milestones: {
         resumeUploaded: resumeCount > 0,
         skillsExtracted: skills.length > 0,

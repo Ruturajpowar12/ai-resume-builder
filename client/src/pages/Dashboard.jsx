@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, BriefcaseBusiness, CheckCircle2, Circle, FileText, LoaderCircle, Target } from 'lucide-react';
+import { ArrowRight, BriefcaseBusiness, CheckCircle2, Circle, FilePenLine, FileText, LoaderCircle, Target } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { getProgress } from '../services/progressApi';
@@ -38,6 +38,11 @@ function Dashboard() {
           <MetricCard icon={Target} label="Estimated ATS score" value={data.metrics.estimatedAtsScore === null ? '—' : `${data.metrics.estimatedAtsScore}%`} detail="From your latest report" />
           <MetricCard icon={CheckCircle2} label="Practice sessions" value={data.metrics.completedPracticeSessions} detail={data.metrics.averagePracticeScore === null ? 'Complete a practice set to score it' : `Average score ${data.metrics.averagePracticeScore}%`} />
           <MetricCard icon={BriefcaseBusiness} label="Top job match" value={data.metrics.latestJobMatchScore === null ? '—' : `${data.metrics.latestJobMatchScore}%`} detail="Based on your extracted skills" />
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold text-slate-900">Recent resume edits</h2><p className="mt-1 text-sm text-slate-500">Open any resume to continue editing it.</p></div><Link to="/app/builder/new" className="text-sm font-semibold text-emerald-700 hover:underline">Create resume</Link></div>
+          {data.recentResumes?.length ? <ul className="mt-4 divide-y divide-slate-100">{data.recentResumes.map((resume) => <li className="flex flex-wrap items-center justify-between gap-3 py-3" key={resume.id}><div className="flex min-w-0 items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><FilePenLine size={18} /></span><div className="min-w-0"><p className="truncate font-semibold text-slate-900">{resume.title}</p><p className="mt-0.5 text-xs capitalize text-slate-500">{resume.profession || `${resume.template} template`} · edited {new Date(resume.updatedAt).toLocaleDateString()}</p></div></div><Link to={`/app/builder/${resume.id}`} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:text-emerald-800">Edit <ArrowRight size={14} /></Link></li>)}</ul> : <p className="mt-4 text-sm text-slate-600">Your edited resumes will appear here after the first save.</p>}
         </section>
 
         <div className="mt-6 grid items-start gap-5 xl:grid-cols-[1.1fr_0.9fr]">
