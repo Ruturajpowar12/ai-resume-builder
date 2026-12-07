@@ -5,6 +5,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorMiddleware.js';
 import authRoutes from './routes/authRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
 import jobRoutes from './routes/jobRoutes.js';
+import prepRoutes from './routes/prepRoutes.js';
 import resumeRoutes from './routes/resumeRoutes.js';
 
 const app = express();
@@ -14,6 +15,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use('/api/auth', authRoutes);
 app.use('/api/health', healthRoutes);
 app.use('/api/jobs', jobRoutes);
+app.use('/api/prep', prepRoutes);
 app.use('/api/resumes', resumeRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
