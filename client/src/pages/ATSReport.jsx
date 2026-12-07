@@ -101,12 +101,46 @@ function ATSReport() {
           {loadingSaved ? <div className="grid min-h-56 place-items-center text-slate-500"><LoaderCircle className="animate-spin" /></div> : report ? <><ScoreGauge score={report.score} /><p className="mx-auto mt-5 max-w-sm text-sm leading-6 text-slate-600">This is an estimate based on keyword coverage and basic text checks. It is not a score from an actual applicant tracking system.</p><div className="mt-6 grid grid-cols-2 gap-3"><Metric label="Keywords found" value={report.keywordsFound?.length || 0} /><Metric label="Missing keywords" value={report.missingKeywords?.length || 0} /></div></> : <div className="grid min-h-56 place-content-center"><span className="mx-auto grid size-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-700"><Target /></span><p className="mt-4 font-medium text-slate-700">Your estimate will appear here</p><p className="mt-1 text-sm text-slate-500">Add a job description and run the analysis.</p></div>}
         </section>
       </div>
+
+      {report && (
+        <div className="mt-6 space-y-6">
+          {report.note && <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{report.note}</p>}
+
+          <section className="grid gap-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:grid-cols-2">
+            <KeywordList title="Matched keywords" items={report.keywordsFound} emptyMessage="No job keywords were matched yet." matched />
+            <KeywordList title="Missing keywords" items={report.missingKeywords} emptyMessage="No missing job keywords were found." />
+          </section>
+
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+              <h2 className="text-lg font-semibold text-slate-900">Formatting checks</h2>
+              <p className="mt-1 text-sm text-slate-500">These checks are based on extracted text, so verify them against the original document.</p>
+              {report.formattingIssues?.length ? <ul className="mt-5 space-y-4">{report.formattingIssues.map((issue) => <li className="border-l-2 border-amber-400 pl-4" key={issue.code}><p className="font-medium text-slate-800">{issue.title}</p><p className="mt-1 text-sm leading-6 text-slate-600">{issue.fix}</p></li>)}</ul> : <p className="mt-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">No basic formatting issues were detected in the extracted text.</p>}
+            </section>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+              <h2 className="text-lg font-semibold text-slate-900">Suggested fixes</h2>
+              <p className="mt-1 text-sm text-slate-500">Only add job keywords when they accurately describe your experience.</p>
+              {report.fixes?.length ? <ul className="mt-5 space-y-3">{report.fixes.map((fix, index) => <li className="flex gap-3 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-700" key={`${fix.type}-${fix.code || index}`}><span className={`mt-2 size-2 shrink-0 rounded-full ${fix.type === "keyword" ? "bg-indigo-500" : "bg-amber-500"}`} /><span>{fix.message}</span></li>)}</ul> : <p className="mt-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">No fixes are needed from these checks.</p>}
+            </section>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
 
 function Metric({ label, value }) {
   return <div className="rounded-xl bg-slate-50 px-4 py-3"><p className="text-2xl font-bold text-slate-900">{value}</p><p className="mt-1 text-xs text-slate-500">{label}</p></div>;
+}
+
+function KeywordList({ title, items = [], emptyMessage, matched = false }) {
+  return (
+    <div>
+      <h2 className="text-lg font-semibold text-slate-900">{title} <span className="ml-1 text-sm font-normal text-slate-500">({items.length})</span></h2>
+      {items.length ? <ul className="mt-4 flex flex-wrap gap-2">{items.map((keyword) => <li className={`rounded-full px-3 py-1.5 text-sm font-medium ${matched ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`} key={keyword}>{keyword}</li>)}</ul> : <p className="mt-3 text-sm text-slate-500">{emptyMessage}</p>}
+    </div>
+  );
 }
 
 export default ATSReport;
