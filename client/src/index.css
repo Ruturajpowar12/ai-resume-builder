@@ -55,7 +55,7 @@ canvas {
 @media print {
   @page {
     size: A4;
-    margin: 14mm;
+    margin: 0;
   }
 
   body * {
@@ -74,7 +74,8 @@ canvas {
     width: 100%;
     min-height: 0 !important;
     margin: 0 !important;
-    padding: 0 !important;
+    padding: 14mm !important;
+    box-sizing: border-box;
     box-shadow: none !important;
     print-color-adjust: exact;
   }

@@ -75,6 +75,18 @@ function clearLocalDraftIfUnchanged(key, snapshot) {
   }
 }
 
+function hasSummaryContext(data) {
+  return Boolean(data.personalInfo.profession || data.skills.length || data.experience.length || data.education.length || data.projects.length);
+}
+
+function getSummaryContext(data) {
+  return { profession: data.personalInfo.profession, skills: data.skills, experience: data.experience, education: data.education, projects: data.projects };
+}
+
+function hasEntryContext(item, fields) {
+  return fields.some((field) => Array.isArray(item[field]) ? item[field].length > 0 : Boolean(String(item[field] || '').trim()));
+}
+
 function ResumeBuilder() {
   const { resumeId: routeResumeId } = useParams();
   const navigate = useNavigate();
@@ -207,14 +219,15 @@ function ResumeBuilder() {
     if (result && nextVisibility === 'private') setStatus('Your resume is private. The old public link has been revoked.');
   }
 
-  async function handleEnhance(section, content, experienceIndex = null) {
-    if (!content.trim()) return;
-    setBusyAction(experienceIndex === null ? 'summary' : `experience-${experienceIndex}`);
+  async function handleEnhance(section, content, entryIndex = null, field = 'summary') {
+    if (!content || (typeof content === 'string' && !content.trim())) return;
+    const actionKey = entryIndex === null ? 'summary' : `${section}-${entryIndex}`;
+    setBusyAction(actionKey);
     setError('');
     try {
       const result = await enhanceResumeSection(resumeId, section, content, token);
-      if (experienceIndex === null) setData((current) => ({ ...current, summary: result.improvement.improvedContent }));
-      else updateEntry('experience', experienceIndex, 'description', result.improvement.improvedContent);
+      if (entryIndex === null) setData((current) => ({ ...current, summary: result.improvement.improvedContent }));
+      else updateEntry(section, entryIndex, field, result.improvement.improvedContent);
       setStatus('AI improvement added. Review it before sharing your resume.');
     } catch (enhanceError) {
       setError(enhanceError.message);
@@ -297,7 +310,7 @@ function ResumeBuilder() {
       </div>
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-        <div className="space-y-5">
+        <div className="space-y-5 xl:sticky xl:top-5 xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto xl:overscroll-contain xl:pr-2">
           <Panel title="Personal information" description="Use links that employers can open.">
             <div className="grid gap-4 sm:grid-cols-2">
               <TextInput label="Full name" value={data.personalInfo.fullName} onChange={(value) => updatePersonal('fullName', value)} maxLength={100} />
@@ -318,21 +331,21 @@ function ResumeBuilder() {
 
           <Panel title="Professional summary" description="A short overview of your focus and experience.">
             <TextArea value={data.summary} onChange={(value) => setData((current) => ({ ...current, summary: value }))} rows={4} maxLength={5000} placeholder="Summarize your experience, strengths, and goals." />
-            <EnhanceButton busy={busyAction === 'summary'} disabled={!data.summary.trim() || Boolean(busyAction)} onClick={() => handleEnhance('summary', data.summary)} label="AI Enhance" />
+            <EnhanceButton busy={busyAction === 'summary'} disabled={Boolean(busyAction) || (!data.summary.trim() && !hasSummaryContext(data))} onClick={() => handleEnhance('summary', data.summary.trim() ? data.summary : getSummaryContext(data))} label={data.summary.trim() ? 'AI Enhance' : 'Generate with AI'} />
           </Panel>
 
           <Panel title="Professional experience" description="Add multiple roles and mark your current position.">
-            <div className="space-y-4">{data.experience.map((item, index) => <div key={item._id || item._key} className="rounded-xl border border-slate-200 p-4"><EntryHeader title={`Role ${index + 1}`} onRemove={() => removeEntry('experience', index)} /><div className="grid gap-3 sm:grid-cols-2"><TextInput label="Company" value={item.company} onChange={(value) => updateEntry('experience', index, 'company', value)} /><TextInput label="Job title" value={item.title} onChange={(value) => updateEntry('experience', index, 'title', value)} /><TextInput label="Start date" type="month" value={item.startDate} onChange={(value) => updateEntry('experience', index, 'startDate', value)} /><TextInput label="End date" type="month" value={item.endDate} onChange={(value) => updateEntry('experience', index, 'endDate', value)} disabled={item.isCurrent} /></div><label className="mt-3 inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={item.isCurrent} onChange={(event) => updateEntry('experience', index, 'isCurrent', event.target.checked)} />I currently work here</label><TextArea className="mt-3" label="Job description and achievements" value={item.description} onChange={(value) => updateEntry('experience', index, 'description', value)} rows={4} maxLength={5000} /><EnhanceButton busy={busyAction === `experience-${index}`} disabled={!item.description.trim() || Boolean(busyAction)} onClick={() => handleEnhance('experience', item.description, index)} label="Enhance with AI" /></div>)}</div>
+            <div className="space-y-4">{data.experience.map((item, index) => <div key={item._id || item._key} className="rounded-xl border border-slate-200 p-4"><EntryHeader title={`Role ${index + 1}`} onRemove={() => removeEntry('experience', index)} /><div className="grid gap-3 sm:grid-cols-2"><TextInput label="Company" value={item.company} onChange={(value) => updateEntry('experience', index, 'company', value)} /><TextInput label="Job title" value={item.title} onChange={(value) => updateEntry('experience', index, 'title', value)} /><TextInput label="Start date" type="month" value={item.startDate} onChange={(value) => updateEntry('experience', index, 'startDate', value)} /><TextInput label="End date" type="month" value={item.endDate} onChange={(value) => updateEntry('experience', index, 'endDate', value)} disabled={item.isCurrent} /></div><label className="mt-3 inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={item.isCurrent} onChange={(event) => updateEntry('experience', index, 'isCurrent', event.target.checked)} />I currently work here</label><TextArea className="mt-3" label="Job description and achievements" value={item.description} onChange={(value) => updateEntry('experience', index, 'description', value)} rows={4} maxLength={5000} /><EnhanceButton busy={busyAction === `experience-${index}`} disabled={Boolean(busyAction) || (!item.description.trim() && !hasEntryContext(item, ['company', 'title', 'startDate', 'endDate']))} onClick={() => handleEnhance('experience', item.description.trim() ? item.description : item, index, 'description')} label={item.description.trim() ? 'Enhance with AI' : 'Generate with AI'} /></div>)}</div>
             <AddButton onClick={() => addEntry('experience', { company: '', title: '', startDate: '', endDate: '', isCurrent: false, description: '' })} label="Add experience" />
           </Panel>
 
           <Panel title="Education" description="Include your degree, institute, and dates.">
-            <div className="space-y-4">{data.education.map((item, index) => <div key={item._id || item._key} className="rounded-xl border border-slate-200 p-4"><EntryHeader title={`Education ${index + 1}`} onRemove={() => removeEntry('education', index)} /><div className="grid gap-3 sm:grid-cols-2"><TextInput label="Institute" value={item.institution} onChange={(value) => updateEntry('education', index, 'institution', value)} /><TextInput label="Degree" value={item.degree} onChange={(value) => updateEntry('education', index, 'degree', value)} /><TextInput label="Field of study" value={item.fieldOfStudy} onChange={(value) => updateEntry('education', index, 'fieldOfStudy', value)} /><TextInput label="Start date" type="month" value={item.startDate} onChange={(value) => updateEntry('education', index, 'startDate', value)} /><TextInput label="End date" type="month" value={item.endDate} onChange={(value) => updateEntry('education', index, 'endDate', value)} /></div><TextArea className="mt-3" label="Academic details" value={item.details} onChange={(value) => updateEntry('education', index, 'details', value)} rows={2} maxLength={2000} /></div>)}</div>
+            <div className="space-y-4">{data.education.map((item, index) => <div key={item._id || item._key} className="rounded-xl border border-slate-200 p-4"><EntryHeader title={`Education ${index + 1}`} onRemove={() => removeEntry('education', index)} /><div className="grid gap-3 sm:grid-cols-2"><TextInput label="Institute" value={item.institution} onChange={(value) => updateEntry('education', index, 'institution', value)} /><TextInput label="Degree" value={item.degree} onChange={(value) => updateEntry('education', index, 'degree', value)} /><TextInput label="Field of study" value={item.fieldOfStudy} onChange={(value) => updateEntry('education', index, 'fieldOfStudy', value)} /><TextInput label="Start date" type="month" value={item.startDate} onChange={(value) => updateEntry('education', index, 'startDate', value)} /><TextInput label="End date" type="month" value={item.endDate} onChange={(value) => updateEntry('education', index, 'endDate', value)} /></div><TextArea className="mt-3" label="Academic details" value={item.details} onChange={(value) => updateEntry('education', index, 'details', value)} rows={2} maxLength={2000} /><EnhanceButton busy={busyAction === `education-${index}`} disabled={Boolean(busyAction) || (!item.details.trim() && !hasEntryContext(item, ['institution', 'degree', 'fieldOfStudy', 'startDate', 'endDate']))} onClick={() => handleEnhance('education', item.details.trim() ? item.details : item, index, 'details')} label={item.details.trim() ? 'Enhance with AI' : 'Generate with AI'} /></div>)}</div>
             <AddButton onClick={() => addEntry('education', { institution: '', degree: '', fieldOfStudy: '', startDate: '', endDate: '', details: '' })} label="Add education" />
           </Panel>
 
           <Panel title="Projects" description="Describe your contribution, project type, and technologies.">
-            <div className="space-y-4">{data.projects.map((item, index) => <div key={item._id || item._key} className="rounded-xl border border-slate-200 p-4"><EntryHeader title={`Project ${index + 1}`} onRemove={() => removeEntry('projects', index)} /><div className="grid gap-3 sm:grid-cols-2"><TextInput label="Project title" value={item.name} onChange={(value) => updateEntry('projects', index, 'name', value)} /><TextInput label="Project type" value={item.type} onChange={(value) => updateEntry('projects', index, 'type', value)} placeholder="Academic, personal, open source" /><TextInput label="Project URL" type="url" value={item.url} onChange={(value) => updateEntry('projects', index, 'url', value)} /><TextInput label="Technologies (comma separated)" value={(item.technologies || []).join(', ')} onChange={(value) => updateEntry('projects', index, 'technologies', value.split(',').map((part) => part.trim()).filter(Boolean))} /></div><TextArea className="mt-3" label="Project description" value={item.description} onChange={(value) => updateEntry('projects', index, 'description', value)} rows={3} maxLength={5000} /></div>)}</div>
+            <div className="space-y-4">{data.projects.map((item, index) => <div key={item._id || item._key} className="rounded-xl border border-slate-200 p-4"><EntryHeader title={`Project ${index + 1}`} onRemove={() => removeEntry('projects', index)} /><div className="grid gap-3 sm:grid-cols-2"><TextInput label="Project title" value={item.name} onChange={(value) => updateEntry('projects', index, 'name', value)} /><TextInput label="Project type" value={item.type} onChange={(value) => updateEntry('projects', index, 'type', value)} placeholder="Academic, personal, open source" /><TextInput label="Project URL" type="url" value={item.url} onChange={(value) => updateEntry('projects', index, 'url', value)} /><TextInput label="Technologies (comma separated)" value={(item.technologies || []).join(', ')} onChange={(value) => updateEntry('projects', index, 'technologies', value.split(',').map((part) => part.trim()).filter(Boolean))} /></div><TextArea className="mt-3" label="Project description" value={item.description} onChange={(value) => updateEntry('projects', index, 'description', value)} rows={3} maxLength={5000} /><EnhanceButton busy={busyAction === `projects-${index}`} disabled={Boolean(busyAction) || (!item.description.trim() && !hasEntryContext(item, ['name', 'type', 'technologies']))} onClick={() => handleEnhance('projects', item.description.trim() ? item.description : item, index, 'description')} label={item.description.trim() ? 'Enhance with AI' : 'Generate with AI'} /></div>)}</div>
             <AddButton onClick={() => addEntry('projects', { name: '', type: '', description: '', technologies: [], url: '' })} label="Add project" />
           </Panel>
 
@@ -341,7 +354,7 @@ function ResumeBuilder() {
           </Panel>
         </div>
 
-        <section className="rounded-2xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6 xl:sticky xl:top-5">
+        <section className="rounded-2xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6 xl:sticky xl:top-5 xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto xl:overscroll-contain">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-900">Live preview</h2><p className="text-sm text-slate-500">Changes appear as you type</p></div><span className="rounded-full bg-white px-3 py-1 text-xs font-medium capitalize text-slate-600">{data.template}</span></div>
           <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-white p-3">
             <label className="text-xs font-semibold text-slate-600">Layout<select className="ml-2 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800" value={data.template} onChange={(event) => setData((current) => ({ ...current, template: event.target.value }))}><option value="classic">Classic</option><option value="modern">Modern</option><option value="minimal">Minimal</option></select></label>

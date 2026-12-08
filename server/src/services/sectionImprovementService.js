@@ -54,6 +54,7 @@ export async function improveResumeSection(section, content, jobDescription = ''
   }
 
   const systemInstructions = `You are helping improve a candidate's resume. ${SECTION_GUIDANCE[section]}
+The current content can be either prose to rewrite or structured resume facts to draft from. When drafting from facts, write only what those facts support; use neutral wording and never infer responsibilities, courses, features, metrics, or outcomes.
 Do not invent employers, education, dates, technologies, responsibilities, metrics, or achievements.
 Keep the candidate's original meaning. If a fact is unclear, preserve it as written and mention the uncertainty in notes.
 Return JSON with improvedContent (string), suggestions (array of strings), and notes (string).`;
