@@ -13,10 +13,10 @@ function Hero() {
   return (
     <>
       <Navbar />
-      <section className="mx-auto grid max-w-6xl gap-12 px-6 py-20 md:grid-cols-[1.1fr_0.9fr] md:items-center md:px-10 md:py-28">
+      <section id="main-content" tabIndex="-1" className="mx-auto grid max-w-6xl min-w-0 gap-10 px-4 py-12 sm:px-6 sm:py-16 md:grid-cols-[1.1fr_0.9fr] md:items-center lg:px-8 lg:py-24">
         <div>
           <p className="mb-4 text-sm font-semibold uppercase tracking-[0.18em] text-emerald-700">From resume to ready</p>
-          <h1 className="max-w-2xl text-5xl font-bold leading-tight text-slate-950 md:text-6xl">
+          <h1 className="max-w-2xl break-words text-4xl font-bold leading-tight text-slate-950 sm:text-5xl md:text-6xl">
             Make your next career move with <span className="text-emerald-600">confidence.</span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">

@@ -27,8 +27,9 @@ function AuthForm({ register = false }) {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center bg-slate-50 px-5 py-12">
-      <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-lg shadow-slate-900/5 sm:p-10">
+    <main className="grid min-h-screen place-items-center bg-slate-50 px-4 py-8 sm:px-5 sm:py-12">
+      <a className="skip-link" href="#auth-form-content">Skip to sign-in form</a>
+      <section id="auth-form-content" tabIndex="-1" className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 shadow-lg shadow-slate-900/5 sm:p-8 md:p-10">
         <Link to="/" className="text-lg font-bold text-slate-950">CareerPilot <span className="text-emerald-600">AI</span></Link>
         <h1 className="mt-8 text-3xl font-bold text-slate-950">{register ? "Create your account" : "Welcome back"}</h1>
         <p className="mt-2 text-slate-600">{register ? "Start preparing for your next career move." : "Sign in to continue your placement preparation."}</p>

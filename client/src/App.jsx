@@ -1,23 +1,31 @@
+import { lazy, Suspense } from "react";
+import { LoaderCircle } from "lucide-react";
 import { Route, Routes } from "react-router-dom";
 import Home from "./pages/Home";
-import Layout from "./pages/Layout";
-import Dashboard from "./pages/Dashboard";
-import ResumeBuilder from "./pages/ResumeBuilder";
-import Preview from "./pages/Preview";
-import Login from "./pages/Login";
-import NotFound from "./pages/NotFound";
-import Register from "./pages/Register";
-import ProtectedRoute from "./components/auth/ProtectedRoute";
-import ATSReport from "./pages/ATSReport";
-import JobMatches from "./pages/JobMatches";
-import Practice from "./pages/Practice";
-import CareerReport from "./pages/CareerReport";
-import PublicResume from "./pages/PublicResume";
-import Profile from "./pages/Profile";
+
+const Layout = lazy(() => import('./pages/Layout'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const ResumeBuilder = lazy(() => import('./pages/ResumeBuilder'));
+const Preview = lazy(() => import('./pages/Preview'));
+const Login = lazy(() => import('./pages/Login'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+const Register = lazy(() => import('./pages/Register'));
+const ProtectedRoute = lazy(() => import('./components/auth/ProtectedRoute'));
+const ATSReport = lazy(() => import('./pages/ATSReport'));
+const JobMatches = lazy(() => import('./pages/JobMatches'));
+const Practice = lazy(() => import('./pages/Practice'));
+const CareerReport = lazy(() => import('./pages/CareerReport'));
+const PublicResume = lazy(() => import('./pages/PublicResume'));
+const Profile = lazy(() => import('./pages/Profile'));
+
+function RouteLoading() {
+  return <div className="grid min-h-48 place-items-center text-emerald-800" role="status" aria-live="polite"><span className="inline-flex items-center gap-2"><LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />Loading page</span></div>;
+}
 
 function App() {
   return (
     <>
+      <Suspense fallback={<RouteLoading />}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
@@ -43,6 +51,7 @@ function App() {
         <Route path="/share/:shareId" element={<PublicResume />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
     </>
   );
 }
