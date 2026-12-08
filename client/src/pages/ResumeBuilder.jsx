@@ -310,7 +310,7 @@ function ResumeBuilder() {
       </div>
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-        <div className="space-y-5 xl:sticky xl:top-5 xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto xl:overscroll-contain xl:pr-2">
+        <div className="space-y-5">
           <Panel title="Personal information" description="Use links that employers can open.">
             <div className="grid gap-4 sm:grid-cols-2">
               <TextInput label="Full name" value={data.personalInfo.fullName} onChange={(value) => updatePersonal('fullName', value)} maxLength={100} />
@@ -354,7 +354,7 @@ function ResumeBuilder() {
           </Panel>
         </div>
 
-        <section className="rounded-2xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6 xl:sticky xl:top-5 xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto xl:overscroll-contain">
+        <section className="rounded-2xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6 xl:sticky xl:top-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-900">Live preview</h2><p className="text-sm text-slate-500">Changes appear as you type</p></div><span className="rounded-full bg-white px-3 py-1 text-xs font-medium capitalize text-slate-600">{data.template}</span></div>
           <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-white p-3">
             <label className="text-xs font-semibold text-slate-600">Layout<select className="ml-2 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800" value={data.template} onChange={(event) => setData((current) => ({ ...current, template: event.target.value }))}><option value="classic">Classic</option><option value="modern">Modern</option><option value="minimal">Minimal</option></select></label>
