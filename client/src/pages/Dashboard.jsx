@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, BriefcaseBusiness, CheckCircle2, Circle, FilePenLine, FileText, LoaderCircle, Target } from 'lucide-react';
+import { ArrowRight, BriefcaseBusiness, CheckCircle2, Circle, FilePenLine, FileText, LoaderCircle, Target, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { getProgress } from '../services/progressApi';
+import { deleteResume } from '../services/resumeApi';
 
 function Dashboard() {
   const { token, user } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [deletingResumeId, setDeletingResumeId] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -21,6 +23,22 @@ function Dashboard() {
     });
     return () => { active = false; };
   }, [token]);
+
+  async function handleDeleteResume(resume) {
+    const confirmed = window.confirm(`Delete "${resume.title}"? This also deletes its practice sessions and career reports. This cannot be undone.`);
+    if (!confirmed) return;
+
+    setDeletingResumeId(resume.id);
+    setError('');
+    try {
+      await deleteResume(resume.id, token);
+      setData(await getProgress(token));
+    } catch (deleteError) {
+      setError(deleteError.message);
+    } finally {
+      setDeletingResumeId('');
+    }
+  }
 
   if (loading) return <div className="grid min-h-72 place-items-center text-emerald-700"><LoaderCircle className="animate-spin" /></div>;
 
@@ -42,7 +60,7 @@ function Dashboard() {
 
         <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold text-slate-900">Recent resume edits</h2><p className="mt-1 text-sm text-slate-500">Open any resume to continue editing it.</p></div><Link to="/app/builder/new" className="text-sm font-semibold text-emerald-700 hover:underline">Create resume</Link></div>
-          {data.recentResumes?.length ? <ul className="mt-4 divide-y divide-slate-100">{data.recentResumes.map((resume) => <li className="flex flex-wrap items-center justify-between gap-3 py-3" key={resume.id}><div className="flex min-w-0 items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><FilePenLine size={18} /></span><div className="min-w-0"><p className="truncate font-semibold text-slate-900">{resume.title}</p><p className="mt-0.5 text-xs capitalize text-slate-500">{resume.profession || `${resume.template} template`} · edited {new Date(resume.updatedAt).toLocaleDateString()}</p></div></div><Link to={`/app/builder/${resume.id}`} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:text-emerald-800">Edit <ArrowRight size={14} /></Link></li>)}</ul> : <p className="mt-4 text-sm text-slate-600">Your edited resumes will appear here after the first save.</p>}
+          {data.recentResumes?.length ? <ul className="mt-4 divide-y divide-slate-100">{data.recentResumes.map((resume) => <li className="flex flex-wrap items-center justify-between gap-3 py-3" key={resume.id}><div className="flex min-w-0 items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><FilePenLine size={18} /></span><div className="min-w-0"><p className="truncate font-semibold text-slate-900">{resume.title}</p><p className="mt-0.5 text-xs capitalize text-slate-500">{resume.profession || `${resume.template} template`} · edited {new Date(resume.updatedAt).toLocaleDateString()}</p></div></div><div className="flex items-center gap-2"><Link to={`/app/builder/${resume.id}`} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:text-emerald-800">Edit <ArrowRight size={14} /></Link><button type="button" onClick={() => handleDeleteResume(resume)} disabled={Boolean(deletingResumeId)} aria-label={`Delete ${resume.title}`} title="Delete resume" className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-wait disabled:opacity-60">{deletingResumeId === resume.id ? <LoaderCircle className="animate-spin" size={14} /> : <Trash2 size={14} />}<span className="sr-only sm:not-sr-only">Delete</span></button></div></li>)}</ul> : <p className="mt-4 text-sm text-slate-600">Your edited resumes will appear here after the first save.</p>}
         </section>
 
         <div className="mt-6 grid items-start gap-5 xl:grid-cols-[1.1fr_0.9fr]">

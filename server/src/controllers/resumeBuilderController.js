@@ -1,7 +1,11 @@
 import { randomBytes } from 'node:crypto';
+import { unlink } from 'node:fs/promises';
 import mongoose from 'mongoose';
+import CareerReport from '../models/CareerReport.js';
+import PrepSession from '../models/PrepSession.js';
 import Resume from '../models/Resume.js';
 import { validateBuilderData } from '../services/resumeBuilderService.js';
+import { getResumeFilePath } from '../services/resumeService.js';
 
 export async function createBuilderResume(request, response, next) {
   try {
@@ -57,6 +61,35 @@ export async function saveBuilderResume(request, response, next) {
       resume,
       shareId: resume.visibility === 'public' ? resume.publicShareId : null,
     });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function deleteResume(request, response, next) {
+  if (!mongoose.isValidObjectId(request.params.resumeId)) {
+    return response.status(400).json({ message: 'Resume id is invalid.' });
+  }
+
+  try {
+    const resume = await Resume.findOne({ _id: request.params.resumeId, userId: request.userId });
+    if (!resume) return response.status(404).json({ message: 'Resume not found.' });
+
+    await Promise.all([
+      CareerReport.deleteMany({ resumeId: resume._id, userId: request.userId }),
+      PrepSession.deleteMany({ resumeId: resume._id, userId: request.userId }),
+    ]);
+    await resume.deleteOne();
+
+    if (!resume.isBuilderOnly && resume.storedName) {
+      try {
+        await unlink(getResumeFilePath(resume.storedName));
+      } catch (error) {
+        if (error.code !== 'ENOENT') return next(error);
+      }
+    }
+
+    return response.status(200).json({ message: 'Resume deleted.' });
   } catch (error) {
     return next(error);
   }

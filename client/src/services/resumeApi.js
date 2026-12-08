@@ -102,3 +102,16 @@ export async function getPublicResume(shareId) {
   }
   return readResponse(response);
 }
+
+export async function deleteResume(resumeId, token) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/resumes/${resumeId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    throw new Error('Could not reach CareerPilot AI. Check that the API server is running.');
+  }
+  return readResponse(response);
+}
