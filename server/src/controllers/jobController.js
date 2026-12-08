@@ -10,14 +10,23 @@ export async function getJobMatches(request, response, next) {
   }
 
   try {
-    const resumeFilter = { userId: request.userId };
+    const resumeFilter = {
+      userId: request.userId,
+      $or: [
+        { 'extractedData.skills.0': { $exists: true } },
+        { 'builderData.skills.0': { $exists: true } },
+      ],
+    };
     if (resumeId) resumeFilter._id = resumeId;
     const resume = await Resume.findOne(resumeFilter)
-      .select('extractedData.skills')
-      .sort({ createdAt: -1 });
-    if (!resume) return response.status(404).json({ message: 'Upload a resume before finding job matches.' });
+      .select('extractedData.skills builderData.skills')
+      .sort({ updatedAt: -1 });
+    if (!resume) return response.status(404).json({ message: 'Add skills to a resume before finding job matches.' });
 
-    const candidateSkills = resume.extractedData?.skills;
+    const candidateSkills = [...new Set([
+      ...(resume.extractedData?.skills || []),
+      ...(resume.builderData?.skills || []),
+    ])];
     if (!Array.isArray(candidateSkills) || candidateSkills.length === 0) {
       return response.status(400).json({ message: 'Extract skills from the resume before finding job matches.' });
     }
@@ -40,7 +49,7 @@ export async function getJobMatches(request, response, next) {
     }));
 
     matches.sort((first, second) => second.matchScore - first.matchScore);
-    return response.status(200).json({ resumeId: resume.id, matches });
+    return response.status(200).json({ resumeId: resume.id, jobCount: jobs.length, matches });
   } catch (error) {
     return next(error);
   }

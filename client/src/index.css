@@ -71,7 +71,8 @@ canvas {
     position: absolute;
     top: 0;
     left: 0;
-    width: 100%;
+    width: 210mm !important;
+    max-width: none !important;
     min-height: 0 !important;
     margin: 0 !important;
     padding: 14mm !important;
@@ -80,7 +81,13 @@ canvas {
     print-color-adjust: exact;
   }
 
-  #resume-preview section {
-    break-inside: avoid;
+  #resume-preview,
+  #resume-preview * {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  #resume-preview .grid {
+    display: block !important;
   }
 }
