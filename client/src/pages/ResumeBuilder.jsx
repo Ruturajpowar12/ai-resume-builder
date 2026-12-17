@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Copy, Download, FileUp, ImagePlus, LoaderCircle, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Copy, Download, FilePlus2, FileUp, ImagePlus, LoaderCircle, Plus, Save, Sparkles, Trash2 } from 'lucide-react';
 import ResumeSheet from '../components/resume/ResumeSheet';
 import { useAuth } from '../context/useAuth';
 import { createBuilderResume, enhanceResumeSection, getBuilderResume, processResume, saveBuilderResume, uploadResume } from '../services/resumeApi';
 import { processProfilePhoto } from '../services/photoService';
+import { getProgress } from '../services/progressApi';
 
 const emptyData = (user) => ({
   personalInfo: {
@@ -111,9 +112,17 @@ function ResumeBuilder() {
       setError('');
       try {
         if (routeResumeId === 'new') {
-          if (!createPromise.current) createPromise.current = createBuilderResume(token);
+          if (!createPromise.current) {
+            createPromise.current = (async () => {
+              const progress = await getProgress(token);
+              const latestResume = progress.recentResumes?.[0];
+              if (latestResume) return { resume: { _id: latestResume.id } };
+              return createBuilderResume(token);
+            })();
+          }
           const result = await createPromise.current;
           if (!active) return;
+          createPromise.current = null;
           setResumeId(result.resume._id);
           navigate(`/app/builder/${result.resume._id}`, { replace: true });
           return;
@@ -219,6 +228,22 @@ function ResumeBuilder() {
     if (result && nextVisibility === 'private') setStatus('Your resume is private. The old public link has been revoked.');
   }
 
+  async function createAnotherResume() {
+    if (busyAction || saving) return;
+    setBusyAction('create');
+    setError('');
+    try {
+      const saved = await saveNow();
+      if (!saved) return;
+      const result = await createBuilderResume(token);
+      navigate(`/app/builder/${result.resume._id}`);
+    } catch (createError) {
+      setError(createError.message);
+    } finally {
+      setBusyAction('');
+    }
+  }
+
   async function handleEnhance(section, content, entryIndex = null, field = 'summary') {
     if (!content || (typeof content === 'string' && !content.trim())) return;
     const actionKey = entryIndex === null ? 'summary' : `${section}-${entryIndex}`;
@@ -295,13 +320,15 @@ function ResumeBuilder() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">Resume workspace</p><h1 className="mt-2 text-3xl font-bold text-slate-950">Build your resume</h1><p className="mt-2 max-w-2xl text-slate-600">Edit structured sections and watch the preview update. Changes save automatically.</p></div>
         <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => saveNow()} disabled={!resumeId || Boolean(busyAction) || saving} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-wait disabled:opacity-50">{saving ? <LoaderCircle className="animate-spin" size={16} /> : <Save size={16} />}Save now</button>
+          <button type="button" onClick={createAnotherResume} disabled={Boolean(busyAction) || saving} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-wait disabled:opacity-50"><FilePlus2 size={16} />New resume</button>
           <LinkButton href={resumeId ? `/app/resume/${resumeId}/ats` : undefined} disabled={!resumeId} label="Check ATS" />
           <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"><Download size={16} /> Download / print</button>
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"><FileUp size={16} />Import PDF/DOCX<input type="file" className="sr-only" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={handleImport} disabled={Boolean(busyAction)} /></label>
         </div>
       </div>
 
-      {(busyAction || error || status || saving) && <div className={`mb-5 rounded-xl px-4 py-3 text-sm ${error ? 'bg-red-50 text-red-800' : 'bg-emerald-50 text-emerald-800'}`} role={error ? 'alert' : 'status'}>{error || (busyAction === 'photo' ? 'Centering and processing photo…' : busyAction === 'import' ? 'Reading and extracting resume…' : saving ? 'Saving changes…' : status)}</div>}
+      {(busyAction || error || status || saving) && <div className={`mb-5 rounded-xl px-4 py-3 text-sm ${error ? 'bg-red-50 text-red-800' : 'bg-emerald-50 text-emerald-800'}`} role={error ? 'alert' : 'status'}>{error || (busyAction === 'photo' ? 'Centering and processing photo…' : busyAction === 'import' ? 'Reading and extracting resume…' : busyAction === 'create' ? 'Saving this resume and creating another…' : saving ? 'Saving changes…' : status)}</div>}
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
         <div><p className="font-semibold text-slate-900">Live sharing</p><p className="mt-1 text-xs text-slate-500">Your resume is private until you turn public sharing on.</p></div>
