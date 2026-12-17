@@ -18,14 +18,14 @@ export async function getAtsReports(resumeId, token) {
   return parseResponse(response);
 }
 
-export async function analyzeAts(resumeId, jobDescription, token) {
+export async function analyzeAts(resumeId, jobDescription, token, targetRole = '') {
   const response = await fetch(`${API_BASE}/resumes/${resumeId}/ats`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ jobDescription }),
+    body: JSON.stringify({ jobDescription, targetRole }),
   });
   return parseResponse(response);
 }

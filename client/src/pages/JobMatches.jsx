@@ -7,6 +7,7 @@ import { getJobMatches } from '../services/jobsApi';
 function JobMatches() {
   const { token } = useAuth();
   const [matches, setMatches] = useState([]);
+  const [jobCount, setJobCount] = useState(null);
   const [search, setSearch] = useState('');
   const [minimumScore, setMinimumScore] = useState('0');
   const [loading, setLoading] = useState(true);
@@ -16,7 +17,10 @@ function JobMatches() {
     let active = true;
     getJobMatches(token)
       .then((result) => {
-        if (active) setMatches(result.matches || []);
+        if (active) {
+          setMatches(result.matches || []);
+          setJobCount(result.jobCount ?? null);
+        }
       })
       .catch((requestError) => {
         if (active) setError(requestError.message);
@@ -37,13 +41,13 @@ function JobMatches() {
       <div className="mb-8">
         <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">Verified roles</p>
         <h1 className="mt-2 text-3xl font-bold text-slate-950">Jobs matched to your skills</h1>
-        <p className="mt-2 max-w-2xl text-slate-600">We compare your latest extracted resume skills against curated listings. Apply links open the employer's posting.</p>
+        <p className="mt-2 max-w-2xl text-slate-600">We compare skills from your latest resume, including skills typed in the builder, against curated listings. Apply links open the employer's posting.</p>
       </div>
 
       {error && (
         <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-950" role="alert">
           <p className="font-semibold">{error}</p>
-          {error.toLowerCase().includes('resume') && <Link className="mt-3 inline-block font-semibold text-emerald-800 underline" to="/app/builder/new">Upload a resume</Link>}
+          {(error.toLowerCase().includes('resume') || error.toLowerCase().includes('skills')) && <Link className="mt-3 inline-block font-semibold text-emerald-800 underline" to="/app/builder/new">Add resume skills</Link>}
         </div>
       )}
 
@@ -63,7 +67,7 @@ function JobMatches() {
 
       {loading ? <div className="grid min-h-48 place-items-center text-emerald-700"><LoaderCircle className="animate-spin" /></div>
         : filteredMatches.length ? <div className="grid gap-4">{filteredMatches.map((match) => <JobCard key={match.job.externalId} match={match} />)}</div>
-          : !error && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><BriefcaseBusiness className="mx-auto text-slate-400" /><p className="mt-3 font-semibold text-slate-800">No matching jobs found</p><p className="mt-1 text-sm text-slate-500">Try lowering the match filter or check again when verified listings are added.</p></div>}
+          : !error && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><BriefcaseBusiness className="mx-auto text-slate-400" /><p className="mt-3 font-semibold text-slate-800">{jobCount === 0 ? 'No verified job listings are loaded' : 'No matching jobs found'}</p><p className="mt-1 text-sm text-slate-500">{jobCount === 0 ? 'Load the verified listings with npm run seed:jobs from the server folder.' : 'Try lowering the match filter or check again when verified listings are added.'}</p></div>}
     </main>
   );
 }

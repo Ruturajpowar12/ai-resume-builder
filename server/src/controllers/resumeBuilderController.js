@@ -26,7 +26,7 @@ export async function getBuilderResume(request, response, next) {
   }
   try {
     const resume = await Resume.findOne({ _id: request.params.resumeId, userId: request.userId })
-      .select('builderData visibility publicShareId originalName extractedData');
+      .select('builderData visibility publicShareId originalName extractedData rawText');
     if (!resume) return response.status(404).json({ message: 'Resume not found.' });
     return response.status(200).json({ resume });
   } catch (error) {

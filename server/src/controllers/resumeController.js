@@ -117,18 +117,21 @@ export async function analyzeResumeAts(request, response, next) {
   if (typeof jobDescription !== 'string' || !jobDescription.trim() || jobDescription.length > 30_000) {
     return response.status(400).json({ message: 'Provide a job description of 30,000 characters or less.' });
   }
+  const targetRole = request.body?.targetRole ?? '';
+  if (typeof targetRole !== 'string' || targetRole.length > 160) {
+    return response.status(400).json({ message: 'Target role must be 160 characters or less.' });
+  }
 
   try {
     const resume = await Resume.findOne({ _id: request.params.resumeId, userId: request.userId });
     if (!resume) return response.status(404).json({ message: 'Resume not found.' });
-    if (!resume.rawText.trim()) {
-      return response.status(400).json({ message: 'Parse the resume before running ATS analysis.' });
-    }
-
-    const result = analyzeAts({ resumeText: resume.rawText, jobDescription: jobDescription.trim() });
+    const result = analyzeAts({
+      resume,
+      jobDescription: `${targetRole.trim()}\n${jobDescription.trim()}`,
+    });
     if (!result.success) return response.status(400).json({ message: result.error });
 
-    resume.atsReports.push({ ...result.data, jobDescription: jobDescription.trim() });
+    resume.atsReports.push({ ...result.data, targetRole: targetRole.trim(), jobDescription: jobDescription.trim() });
     await resume.save();
     return response.status(201).json({ report: resume.atsReports[resume.atsReports.length - 1] });
   } catch (error) {

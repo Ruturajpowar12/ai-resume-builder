@@ -111,18 +111,23 @@ const atsFormattingIssueSchema = new mongoose.Schema({
 }, { _id: false });
 
 const atsFixSchema = new mongoose.Schema({
-  type: { type: String, enum: ['keyword', 'formatting'] },
+  type: { type: String, enum: ['keyword', 'formatting', 'impact'] },
   code: String,
   message: String,
 }, { _id: false });
 
 const atsReportSchema = new mongoose.Schema({
   jobDescription: { type: String, required: true, maxlength: 30_000 },
+  targetRole: { type: String, default: '', maxlength: 160 },
   score: { type: Number, required: true, min: 0, max: 100 },
   scoreLabel: { type: String, enum: ['estimated'], required: true },
+  keywordScore: { type: Number, min: 0, max: 100, default: 0 },
+  formattingScore: { type: Number, min: 0, max: 100, default: 0 },
+  impactScore: { type: Number, min: 0, max: 100, default: 0 },
   keywordsFound: [String],
   missingKeywords: [String],
   formattingIssues: [atsFormattingIssueSchema],
+  impactTips: [String],
   fixes: [atsFixSchema],
   note: String,
   analyzedAt: { type: Date, default: Date.now },

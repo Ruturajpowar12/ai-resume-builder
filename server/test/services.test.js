@@ -74,7 +74,32 @@ test('returns an estimated ATS score and useful missing keywords', () => {
   assert.equal(result.data.scoreLabel, 'estimated');
   assert.ok(result.data.score >= 0 && result.data.score <= 100);
   assert.ok(result.data.keywordsFound.includes('React'));
+  assert.ok(result.data.keywordsFound.includes('Node.js'));
   assert.ok(result.data.missingKeywords.includes('Java'));
+});
+
+test('analyzes builder resume data, maps skill synonyms, and scores impact', () => {
+  const result = analyzeAts({
+    resume: {
+      rawText: '',
+      extractedData: { personalInfo: { email: 'jane@example.com' } },
+      builderData: {
+        personalInfo: {},
+        skills: ['JavaScript'],
+        experience: [{ title: 'Developer', company: 'Example', description: 'Built a JavaScript dashboard and improved response time by 30%.' }],
+        education: [{ degree: 'MCA', institution: 'Example University' }],
+        projects: [],
+      },
+    },
+    jobDescription: 'JS React developer',
+  });
+
+  assert.equal(result.success, true);
+  assert.ok(result.data.keywordsFound.includes('JavaScript'));
+  assert.ok(result.data.missingKeywords.includes('React'));
+  assert.equal(result.data.impactScore, 100);
+  assert.ok(result.data.formattingScore > 0);
+  assert.equal(result.data.scoreLabel, 'estimated');
 });
 
 test('rejects empty ATS input instead of producing a misleading score', () => {

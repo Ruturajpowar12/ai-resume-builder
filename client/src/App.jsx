@@ -11,6 +11,7 @@ const Login = lazy(() => import('./pages/Login'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const Register = lazy(() => import('./pages/Register'));
 const ProtectedRoute = lazy(() => import('./components/auth/ProtectedRoute'));
+const GuestRoute = lazy(() => import('./components/auth/GuestRoute'));
 const ATSReport = lazy(() => import('./pages/ATSReport'));
 const JobMatches = lazy(() => import('./pages/JobMatches'));
 const Practice = lazy(() => import('./pages/Practice'));
@@ -27,9 +28,9 @@ function App() {
     <>
       <Suspense fallback={<RouteLoading />}>
       <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        <Route path="/" element={<GuestRoute><Home /></GuestRoute>} />
+        <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
+        <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
         <Route
           path="/app"
           element={
