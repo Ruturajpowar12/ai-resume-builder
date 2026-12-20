@@ -16,7 +16,6 @@ function ThemeToggle() {
       className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
     >
       <Icon size={17} aria-hidden="true" />
-      <span>{theme === 'dark' ? 'Dark' : 'Light'}</span>
     </button>
   );
 }
