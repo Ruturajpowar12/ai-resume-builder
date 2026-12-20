@@ -10,6 +10,7 @@ const SECTION_GUIDANCE = {
 };
 
 const MAX_CONTENT_LENGTH = 20_000;
+const MAX_CONTEXT_LENGTH = 30_000;
 const MAX_JOB_DESCRIPTION_LENGTH = 10_000;
 
 function failure(error) {
@@ -39,7 +40,7 @@ function normalizeResult(value) {
   };
 }
 
-export async function improveResumeSection(section, content, jobDescription = '') {
+export async function improveResumeSection(section, content, jobDescription = '', resumeContext = {}) {
   if (!Object.hasOwn(SECTION_GUIDANCE, section)) {
     return failure('Choose a supported resume section to improve.');
   }
@@ -49,18 +50,24 @@ export async function improveResumeSection(section, content, jobDescription = ''
   if (sourceContent.length > MAX_CONTENT_LENGTH) {
     return failure(`Resume section content must be ${MAX_CONTENT_LENGTH} characters or less.`);
   }
+  const sourceContext = serializeContent(resumeContext);
+  if (sourceContext.length > MAX_CONTEXT_LENGTH) {
+    return failure(`Resume context must be ${MAX_CONTEXT_LENGTH} characters or less.`);
+  }
   if (typeof jobDescription !== 'string' || jobDescription.length > MAX_JOB_DESCRIPTION_LENGTH) {
     return failure(`Job description must be ${MAX_JOB_DESCRIPTION_LENGTH} characters or less.`);
   }
 
   const systemInstructions = `You are helping improve a candidate's resume. ${SECTION_GUIDANCE[section]}
 The current content can be either prose to rewrite or structured resume facts to draft from. When drafting from facts, write only what those facts support; use neutral wording and never infer responsibilities, courses, features, metrics, or outcomes.
+Use the supplied resume context to make the selected section relevant to the candidate's other stated information. For the skills section, return a concise comma-separated list using only supplied skills.
 Do not invent employers, education, dates, technologies, responsibilities, metrics, or achievements.
 Keep the candidate's original meaning. If a fact is unclear, preserve it as written and mention the uncertainty in notes.
 Return JSON with improvedContent (string), suggestions (array of strings), and notes (string).`;
   const userInput = {
     section,
     currentContent: sourceContent,
+    resumeContext: sourceContext,
     targetJobDescription: jobDescription.trim(),
   };
   const response = await requestChatCompletion({

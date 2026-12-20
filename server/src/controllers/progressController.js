@@ -25,7 +25,10 @@ export async function getProgress(request, response, next) {
       : null;
 
     let jobMatches = [];
-    const skills = latestResume?.extractedData?.skills || [];
+    const skills = [...new Set([
+      ...(latestResume?.extractedData?.skills || []),
+      ...(latestResume?.builderData?.skills || []),
+    ])];
     if (skills.length) {
       const jobs = await Job.find({ isActive: true }).sort({ verifiedAt: -1 }).limit(200).lean();
       jobMatches = jobs.map((job) => ({

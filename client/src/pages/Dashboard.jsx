@@ -55,7 +55,7 @@ function Dashboard() {
           <MetricCard icon={FileText} label="Resumes" value={data.metrics.resumeCount} detail="Uploaded to your workspace" />
           <MetricCard icon={Target} label="Estimated ATS score" value={data.metrics.estimatedAtsScore === null ? '—' : `${data.metrics.estimatedAtsScore}%`} detail="From your latest report" />
           <MetricCard icon={CheckCircle2} label="Practice sessions" value={data.metrics.completedPracticeSessions} detail={data.metrics.averagePracticeScore === null ? 'Complete a practice set to score it' : `Average score ${data.metrics.averagePracticeScore}%`} />
-          <MetricCard icon={BriefcaseBusiness} label="Top job match" value={data.metrics.latestJobMatchScore === null ? '—' : `${data.metrics.latestJobMatchScore}%`} detail="Based on your extracted skills" />
+          <MetricCard icon={BriefcaseBusiness} label="Top job match" value={data.metrics.latestJobMatchScore === null ? '—' : `${data.metrics.latestJobMatchScore}%`} detail="Based on your resume skills" />
         </section>
 
         <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">

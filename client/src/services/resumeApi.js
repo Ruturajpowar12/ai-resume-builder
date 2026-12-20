@@ -79,13 +79,13 @@ export async function saveBuilderResume(resumeId, data, visibility, token) {
   return readResponse(response);
 }
 
-export async function enhanceResumeSection(resumeId, section, content, token) {
+export async function enhanceResumeSection(resumeId, section, content, token, resumeContext = {}) {
   let response;
   try {
     response = await fetch(`${API_BASE}/resumes/${resumeId}/improve`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ section, content }),
+      body: JSON.stringify({ section, content, resumeContext }),
     });
   } catch {
     throw new Error('Could not reach CareerPilot AI. Check that the API server is running.');

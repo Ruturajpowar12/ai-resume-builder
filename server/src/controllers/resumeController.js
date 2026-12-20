@@ -91,7 +91,12 @@ export async function improveResume(request, response, next) {
     if (!resume) return response.status(404).json({ message: 'Resume not found.' });
 
     const content = body.content ?? resume.extractedData?.[body.section];
-    const result = await improveResumeSection(body.section, content, body.jobDescription || '');
+    const result = await improveResumeSection(
+      body.section,
+      content,
+      body.jobDescription || '',
+      body.resumeContext || {},
+    );
     if (!result.success) {
       const statusCode = result.error.startsWith('Add content') || result.error.includes('characters or less') ? 400 : 502;
       return response.status(statusCode).json({ message: result.error });

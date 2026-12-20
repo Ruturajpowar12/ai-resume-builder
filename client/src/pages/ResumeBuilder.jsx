@@ -96,6 +96,7 @@ function ResumeBuilder() {
   const saveQueue = useRef(Promise.resolve());
   const [resumeId, setResumeId] = useState(routeResumeId === 'new' ? '' : routeResumeId);
   const [data, setData] = useState(() => emptyData(user));
+  const [skillsInput, setSkillsInput] = useState('');
   const [visibility, setVisibility] = useState('private');
   const [shareId, setShareId] = useState('');
   const [ready, setReady] = useState(false);
@@ -132,7 +133,9 @@ function ResumeBuilder() {
         const draftKey = `careerpilot:resume-draft:${user?._id || user?.id || 'user'}:${routeResumeId}`;
         const localDraft = readLocalDraft(draftKey);
         const source = migrateExtractedResume(result.resume, user);
-        setData(normalizeData(localDraft?.data || source, user));
+        const loadedData = normalizeData(localDraft?.data || source, user);
+        setData(loadedData);
+        setSkillsInput(loadedData.skills.join(', '));
         setVisibility(localDraft?.visibility || result.resume.visibility || 'private');
         setShareId(result.resume.publicShareId || '');
         if (localDraft) setStatus('Recovered your latest changes from this browser. Saving them now…');
@@ -246,13 +249,25 @@ function ResumeBuilder() {
 
   async function handleEnhance(section, content, entryIndex = null, field = 'summary') {
     if (!content || (typeof content === 'string' && !content.trim())) return;
-    const actionKey = entryIndex === null ? 'summary' : `${section}-${entryIndex}`;
+    const actionKey = entryIndex === null ? section : `${section}-${entryIndex}`;
     setBusyAction(actionKey);
     setError('');
     try {
-      const result = await enhanceResumeSection(resumeId, section, content, token);
-      if (entryIndex === null) setData((current) => ({ ...current, summary: result.improvement.improvedContent }));
-      else updateEntry(section, entryIndex, field, result.improvement.improvedContent);
+      const resumeContext = {
+        profession: data.personalInfo.profession,
+        summary: data.summary,
+        skills: data.skills,
+        experience: data.experience,
+        education: data.education,
+        projects: data.projects,
+      };
+      const result = await enhanceResumeSection(resumeId, section, content, token, resumeContext);
+      if (section === 'summary') setData((current) => ({ ...current, summary: result.improvement.improvedContent }));
+      else if (section === 'skills') {
+        const skills = result.improvement.improvedContent.split(/[,\n]/).map((skill) => skill.trim()).filter(Boolean);
+        setData((current) => ({ ...current, skills }));
+        setSkillsInput(skills.join(', '));
+      } else updateEntry(section, entryIndex, field, result.improvement.improvedContent);
       setStatus('AI improvement added. Review it before sharing your resume.');
     } catch (enhanceError) {
       setError(enhanceError.message);
@@ -330,6 +345,10 @@ function ResumeBuilder() {
 
       {(busyAction || error || status || saving) && <div className={`mb-5 rounded-xl px-4 py-3 text-sm ${error ? 'bg-red-50 text-red-800' : 'bg-emerald-50 text-emerald-800'}`} role={error ? 'alert' : 'status'}>{error || (busyAction === 'photo' ? 'Centering and processing photo…' : busyAction === 'import' ? 'Reading and extracting resume…' : busyAction === 'create' ? 'Saving this resume and creating another…' : saving ? 'Saving changes…' : status)}</div>}
 
+      <div className="mb-5 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-950">
+        AI enhancements use information from this resume draft, including your role, skills, education, projects, and experience. Add the facts you want AI to use first. It can rephrase your information, so review every suggestion and keep only details that are accurate.
+      </div>
+
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
         <div><p className="font-semibold text-slate-900">Live sharing</p><p className="mt-1 text-xs text-slate-500">Your resume is private until you turn public sharing on.</p></div>
         <button type="button" role="switch" aria-checked={visibility === 'public'} onClick={toggleSharing} disabled={saving} className={`rounded-full px-4 py-2 text-sm font-semibold ${visibility === 'public' ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'}`}>{visibility === 'public' ? 'Public · turn off' : 'Private · make public'}</button>
@@ -377,7 +396,12 @@ function ResumeBuilder() {
           </Panel>
 
           <Panel title="Skills" description="List technical and professional skills, separated by commas.">
-            <TextInput label="Skills" value={data.skills.join(', ')} onChange={(value) => setData((current) => ({ ...current, skills: [...new Set(value.split(',').map((skill) => skill.trim()).filter(Boolean))].slice(0, 60) }))} placeholder="React, Node.js, communication" />
+            <TextInput label="Skills" value={skillsInput} onChange={(value) => {
+              setSkillsInput(value);
+              setData((current) => ({ ...current, skills: [...new Set(value.split(',').map((skill) => skill.trim()).filter(Boolean))].slice(0, 60) }));
+            }} placeholder="React, Node.js, communication" />
+            <p className="mt-2 text-xs text-slate-500">Enter any skills you want, separated by commas. This is free text and has no preset skill catalog.</p>
+            <EnhanceButton busy={busyAction === 'skills'} disabled={Boolean(busyAction) || !data.skills.length} onClick={() => handleEnhance('skills', data.skills)} label="Organize skills with AI" />
           </Panel>
         </div>
 

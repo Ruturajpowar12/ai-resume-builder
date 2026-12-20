@@ -9,6 +9,7 @@ function JobMatches() {
   const [matches, setMatches] = useState([]);
   const [jobCount, setJobCount] = useState(null);
   const [search, setSearch] = useState('');
+  const [locationSearch, setLocationSearch] = useState('');
   const [minimumScore, setMinimumScore] = useState('0');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -33,8 +34,10 @@ function JobMatches() {
 
   const filteredMatches = useMemo(() => matches.filter(({ job, matchScore }) => {
     const searchableText = `${job.title} ${job.company} ${job.location}`.toLowerCase();
-    return searchableText.includes(search.toLowerCase()) && matchScore >= Number(minimumScore);
-  }), [matches, minimumScore, search]);
+    return searchableText.includes(search.toLowerCase())
+      && job.location.toLowerCase().includes(locationSearch.trim().toLowerCase())
+      && matchScore >= Number(minimumScore);
+  }), [locationSearch, matches, minimumScore, search]);
 
   return (
     <main>
@@ -51,7 +54,7 @@ function JobMatches() {
         </div>
       )}
 
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row">
+      <div className="mb-2 flex flex-col gap-3 sm:flex-row">
         <label className="relative flex-1">
           <span className="sr-only">Search jobs</span>
           <Search className="absolute left-3 top-3.5 text-slate-400" size={18} />
@@ -64,10 +67,17 @@ function JobMatches() {
           </select>
         </label>
       </div>
+      <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <label className="flex items-center gap-3 rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 sm:w-fit">
+          Location
+          <input className="min-w-0 flex-1 bg-transparent py-3 text-sm font-normal outline-none sm:w-56" value={locationSearch} onChange={(event) => setLocationSearch(event.target.value)} placeholder="e.g. Bengaluru, Pune" />
+        </label>
+        {!loading && !error && <p className="text-xs text-slate-500">Showing {filteredMatches.length} of {jobCount ?? matches.length} verified listings</p>}
+      </div>
 
       {loading ? <div className="grid min-h-48 place-items-center text-emerald-700"><LoaderCircle className="animate-spin" /></div>
         : filteredMatches.length ? <div className="grid gap-4">{filteredMatches.map((match) => <JobCard key={match.job.externalId} match={match} />)}</div>
-          : !error && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><BriefcaseBusiness className="mx-auto text-slate-400" /><p className="mt-3 font-semibold text-slate-800">{jobCount === 0 ? 'No verified job listings are loaded' : 'No matching jobs found'}</p><p className="mt-1 text-sm text-slate-500">{jobCount === 0 ? 'Load the verified listings with npm run seed:jobs from the server folder.' : 'Try lowering the match filter or check again when verified listings are added.'}</p></div>}
+          : !error && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><BriefcaseBusiness className="mx-auto text-slate-400" /><p className="mt-3 font-semibold text-slate-800">{jobCount === 0 ? 'No verified job listings are loaded' : 'No matching jobs found'}</p><p className="mt-1 text-sm text-slate-500">{jobCount === 0 ? 'Load the verified listings with npm run seed:jobs from the server folder.' : 'Clear or broaden your search and location filters, or lower the match filter.'}</p></div>}
     </main>
   );
 }

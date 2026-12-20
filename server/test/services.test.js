@@ -9,6 +9,7 @@ import { analyzeAts } from '../src/services/atsService.js';
 import { requestChatCompletion } from '../src/services/llmService.js';
 import { scoreJobMatch } from '../src/services/jobMatchingService.js';
 import { extractResumeText } from '../src/services/resumeParsingService.js';
+import { improveResumeSection } from '../src/services/sectionImprovementService.js';
 import { validateBuilderData } from '../src/services/resumeBuilderService.js';
 import { validateProfileUpdate } from '../src/services/profileService.js';
 
@@ -120,6 +121,47 @@ test('accepts the Classic resume template', () => {
 
   assert.equal(result.success, true);
   assert.equal(result.data.template, 'classic');
+});
+
+test('uses resume context for safe AI skills organization', async (t) => {
+  const original = {
+    baseUrl: env.llmBaseUrl,
+    apiKey: env.llmApiKey,
+    model: env.llmModel,
+    retries: env.llmMaxRetries,
+  };
+  let requestBody;
+  const provider = createServer(async (request, response) => {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    requestBody = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    response.writeHead(200, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify({ improvedContent: 'React, Node.js, MongoDB', suggestions: [], notes: '' }) } }],
+    }));
+  });
+  await new Promise((resolve) => provider.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    env.llmBaseUrl = original.baseUrl;
+    env.llmApiKey = original.apiKey;
+    env.llmModel = original.model;
+    env.llmMaxRetries = original.retries;
+    await new Promise((resolve, reject) => provider.close((error) => error ? reject(error) : resolve()));
+  });
+
+  env.llmBaseUrl = `http://127.0.0.1:${provider.address().port}/v1`;
+  env.llmApiKey = 'test-only-secret';
+  env.llmModel = 'test-model';
+  env.llmMaxRetries = 0;
+
+  const result = await improveResumeSection('skills', ['React', 'Node.js'], '', {
+    profession: 'MERN developer',
+    projects: [{ name: 'CareerPilot AI', technologies: ['MongoDB'] }],
+  });
+  assert.equal(result.success, true);
+  assert.equal(result.data.improvedContent, 'React, Node.js, MongoDB');
+  assert.match(requestBody.messages[0].content, /comma-separated list/);
+  assert.match(requestBody.messages[1].content, /CareerPilot AI/);
 });
 
 test('validates editable profile fields and normalizes profile links', () => {
