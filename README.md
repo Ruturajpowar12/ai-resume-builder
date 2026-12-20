@@ -11,6 +11,7 @@ CareerPilot AI is an MCA final-year project that guides a candidate from resume 
 - Generate aptitude, technical, and coding practice; submit answers for AI feedback and weak-area reports.
 - Generate a career readiness summary and a short skills roadmap.
 - Track resumes, ATS reports, practice scores, jobs, and milestones on the dashboard.
+- Switch between optional light and dark themes; the choice is saved in the browser.
 
 ## Requirements
 

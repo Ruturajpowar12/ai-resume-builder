@@ -12,6 +12,191 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+html[data-theme="dark"] {
+  color-scheme: dark;
+  background: #0b1220;
+}
+
+html[data-theme="dark"] body {
+  background: #0b1220;
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] [class~="bg-white"]:not(#resume-preview):not(#resume-preview *),
+html[data-theme="dark"] [class~="bg-white/90"],
+html[data-theme="dark"] [class~="bg-slate-50"],
+html[data-theme="dark"] [class~="bg-slate-100"],
+html[data-theme="dark"] [class~="bg-slate-200/60"] {
+  background-color: #151e2d !important;
+}
+
+html[data-theme="dark"] [class~="bg-slate-200"] {
+  background-color: #202b3b !important;
+}
+
+html[data-theme="dark"] [class~="bg-gray-100"] {
+  background-color: #151e2d !important;
+}
+
+html[data-theme="dark"] [class~="bg-emerald-50"] {
+  background-color: #12382f !important;
+}
+
+html[data-theme="dark"] [class~="bg-emerald-100"] {
+  background-color: #174638 !important;
+}
+
+html[data-theme="dark"] [class~="bg-emerald-900"] {
+  background-color: #082c25 !important;
+}
+
+html[data-theme="dark"] [class~="bg-red-50"] {
+  background-color: #3b1d25 !important;
+}
+
+html[data-theme="dark"] [class~="bg-amber-50"] {
+  background-color: #392d17 !important;
+}
+
+html[data-theme="dark"] [class~="bg-sky-50"] {
+  background-color: #142b40 !important;
+}
+
+html[data-theme="dark"] [class~="bg-blue-50"] {
+  background-color: #172940 !important;
+}
+
+html[data-theme="dark"] [class~="bg-violet-50"] {
+  background-color: #2b2042 !important;
+}
+
+html[data-theme="dark"] [class~="bg-gradient-to-r"] {
+  background-image: linear-gradient(to right, #153629, #151e2d) !important;
+}
+
+html[data-theme="dark"] [class~="bg-slate-800"] {
+  background-color: #dbeafe !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="dark"] [class~="bg-slate-900"] {
+  background-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="dark"] [class~="text-slate-950"],
+html[data-theme="dark"] [class~="text-slate-900"],
+html[data-theme="dark"] [class~="text-slate-800"],
+html[data-theme="dark"] [class~="text-slate-700"],
+html[data-theme="dark"] [class~="text-gray-900"],
+html[data-theme="dark"] [class~="text-gray-800"],
+html[data-theme="dark"] [class~="text-gray-700"] {
+  color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] [class~="text-slate-600"],
+html[data-theme="dark"] [class~="text-slate-500"],
+html[data-theme="dark"] [class~="text-slate-400"],
+html[data-theme="dark"] [class~="text-gray-600"],
+html[data-theme="dark"] [class~="text-gray-500"] {
+  color: #aab8ca !important;
+}
+
+html[data-theme="dark"] [class~="text-slate-300"] {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] [class~="text-emerald-950"],
+html[data-theme="dark"] [class~="text-emerald-900"],
+html[data-theme="dark"] [class~="text-emerald-800"],
+html[data-theme="dark"] [class~="text-emerald-700"],
+html[data-theme="dark"] [class~="text-emerald-600"],
+html[data-theme="dark"] [class~="text-emerald-200"],
+html[data-theme="dark"] [class~="text-emerald-100"] {
+  color: #6ee7b7 !important;
+}
+
+html[data-theme="dark"] [class~="text-red-800"],
+html[data-theme="dark"] [class~="text-red-700"] {
+  color: #fda4af !important;
+}
+
+html[data-theme="dark"] [class~="text-amber-950"],
+html[data-theme="dark"] [class~="text-amber-900"] {
+  color: #fcd34d !important;
+}
+
+html[data-theme="dark"] [class~="text-sky-950"],
+html[data-theme="dark"] [class~="text-blue-900"],
+html[data-theme="dark"] [class~="text-violet-900"] {
+  color: #bfdbfe !important;
+}
+
+html[data-theme="dark"] [class~="text-green-800"] {
+  color: #86efac !important;
+}
+
+html[data-theme="dark"] [class~="border-slate-100"],
+html[data-theme="dark"] [class~="border-slate-200"],
+html[data-theme="dark"] [class~="border-slate-300"],
+html[data-theme="dark"] [class~="border-gray-200"],
+html[data-theme="dark"] [class~="border-gray-300"] {
+  border-color: #334155 !important;
+}
+
+html[data-theme="dark"] [class~="border-emerald-100"],
+html[data-theme="dark"] [class~="border-emerald-200"],
+html[data-theme="dark"] [class~="border-emerald-300"],
+html[data-theme="dark"] [class~="border-amber-200"],
+html[data-theme="dark"] [class~="border-amber-300"],
+html[data-theme="dark"] [class~="border-red-200"],
+html[data-theme="dark"] [class~="border-sky-200"] {
+  border-color: #3b5267 !important;
+}
+
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select {
+  background-color: #101827;
+  color: #e2e8f0;
+  border-color: #475569;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] input[type="checkbox"],
+html[data-theme="dark"] input[type="radio"] {
+  accent-color: #34d399;
+}
+
+html[data-theme="dark"] [class~="hover:bg-slate-50"]:hover,
+html[data-theme="dark"] [class~="hover:bg-slate-100"]:hover {
+  background-color: #263448 !important;
+}
+
+html[data-theme="dark"] [class~="hover:border-emerald-300"]:hover {
+  border-color: #34d399 !important;
+}
+
+html[data-theme="dark"] [class~="hover:text-emerald-700"]:hover,
+html[data-theme="dark"] [class~="hover:text-emerald-800"]:hover,
+html[data-theme="dark"] [class~="hover:text-slate-900"]:hover {
+  color: #6ee7b7 !important;
+}
+
+/* Keep the printable resume preview white and readable in either app theme. */
+html[data-theme="dark"] #resume-preview [class~="text-slate-950"] { color: #020617 !important; }
+html[data-theme="dark"] #resume-preview [class~="text-slate-900"] { color: #0f172a !important; }
+html[data-theme="dark"] #resume-preview [class~="text-slate-800"] { color: #1e293b !important; }
+html[data-theme="dark"] #resume-preview [class~="text-slate-700"] { color: #334155 !important; }
+html[data-theme="dark"] #resume-preview [class~="text-slate-600"] { color: #475569 !important; }
+html[data-theme="dark"] #resume-preview [class~="text-slate-500"] { color: #64748b !important; }
+html[data-theme="dark"] #resume-preview [class~="text-slate-400"] { color: #94a3b8 !important; }
+html[data-theme="dark"] #resume-preview [class~="border-slate-200"] { border-color: #e2e8f0 !important; }
+
 img,
 svg,
 video,
