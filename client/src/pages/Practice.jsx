@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { ArrowLeft, BrainCircuit, Code2, LoaderCircle, RotateCcw, Send, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { evaluatePrepSession, generatePrepQuestions } from '../services/prepApi';
 
 const categories = [
-  { id: 'aptitude', title: 'Aptitude', description: 'Reasoning and quantitative problem solving', icon: BrainCircuit },
-  { id: 'technical', title: 'Technical', description: 'Computer science and your resume skills', icon: Sparkles },
-  { id: 'coding', title: 'Coding', description: 'Programming problems based on your skills', icon: Code2 },
+  { id: 'aptitude', title: 'Aptitude', description: '5 logical reasoning and 5 English comprehension questions', icon: BrainCircuit },
+  { id: 'technical', title: 'Technical', description: '10 questions about computer science and your resume skills', icon: Sparkles },
+  { id: 'coding', title: 'Coding', description: '10 coding questions based on your resume skills', icon: Code2 },
 ];
 
 function Practice() {
@@ -62,10 +63,11 @@ function Practice() {
 
   return (
     <main>
+      <Link to="/app" className="mb-5 inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:text-emerald-800"><ArrowLeft size={16} /> Back to dashboard</Link>
       <div className="mb-8">
         <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">Placement preparation</p>
         <h1 className="mt-2 text-3xl font-bold text-slate-950">Practice with useful feedback</h1>
-        <p className="mt-2 max-w-2xl text-slate-600">Technical and coding questions use skills saved in your latest resume, whether you typed them in the builder or extracted them from an upload. Aptitude practice works without resume skills. Coding answers are reviewed by AI and are not executed.</p>
+        <p className="mt-2 max-w-2xl text-slate-600">Each practice set has 10 questions. Aptitude includes logical reasoning and English comprehension. Technical and coding questions use skills saved in your latest resume, whether typed in the builder or extracted from an upload. Coding answers are reviewed by AI and are not executed.</p>
       </div>
 
       {error && <p className="mb-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{error}</p>}
@@ -91,7 +93,7 @@ function Practice() {
 
       {session && !report && (
         <form onSubmit={submitAnswers} className="space-y-4">
-          <div className="mb-5 flex items-center justify-between gap-3"><p className="font-semibold capitalize text-slate-800">{category} practice · {session.questions.length} questions</p><button type="button" onClick={resetPractice} className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"><ArrowLeft size={16} /> Choose another set</button></div>
+          <div className="mb-5 flex items-center justify-between gap-3"><p className="font-semibold capitalize text-slate-800">{category} practice · {session.questions.length} questions</p><button type="button" onClick={resetPractice} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:text-emerald-800"><ArrowLeft size={16} /> Back to practice areas</button></div>
           {session.questions.map((question, index) => (
             <section key={question.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
               <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Question {index + 1} · {question.topic}</p>
@@ -113,12 +115,12 @@ function Practice() {
         </form>
       )}
 
-      {report && <EvaluationReport report={report} onPracticeAgain={resetPractice} />}
+      {report && <EvaluationReport report={report} onPracticeAgain={resetPractice} onBack={resetPractice} />}
     </main>
   );
 }
 
-function EvaluationReport({ report, onPracticeAgain }) {
+function EvaluationReport({ report, onPracticeAgain, onBack }) {
   return (
     <section aria-live="polite">
       <div className="rounded-2xl bg-emerald-900 p-6 text-white sm:p-8">
@@ -128,7 +130,10 @@ function EvaluationReport({ report, onPracticeAgain }) {
       </div>
       {report.weakAreas?.length > 0 && <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-5"><h2 className="font-semibold text-amber-950">Focus areas</h2><ul className="mt-2 flex flex-wrap gap-2">{report.weakAreas.map((area) => <li className="rounded-full bg-white px-3 py-1 text-sm text-amber-900" key={area}>{area}</li>)}</ul></div>}
       <div className="mt-5 space-y-4">{report.evaluations.map((item, index) => <article key={item.questionId} className="rounded-2xl border border-slate-200 bg-white p-5"><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Question {index + 1}</p><h3 className="mt-2 font-semibold leading-6 text-slate-900">{item.prompt}</h3></div><span className="rounded-lg bg-emerald-50 px-3 py-1 font-bold text-emerald-800">{item.score}%</span></div><p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-600"><span className="font-semibold text-slate-800">Your answer: </span>{item.userAnswer}</p><p className="mt-3 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">{item.feedback}</p></article>)}</div>
-      <button type="button" onClick={onPracticeAgain} className="mt-5 inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50"><RotateCcw size={16} /> Practice again</button>
+      <div className="mt-5 flex flex-wrap gap-3">
+        <button type="button" onClick={onBack} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50"><ArrowLeft size={16} /> Back to practice areas</button>
+        <button type="button" onClick={onPracticeAgain} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50"><RotateCcw size={16} /> Practice again</button>
+      </div>
     </section>
   );
 }

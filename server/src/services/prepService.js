@@ -1,7 +1,7 @@
 import { requestJsonCompletion } from './llmService.js';
 
 const categoryInstructions = {
-  aptitude: 'Create aptitude questions on logical reasoning, quantitative reasoning, and problem solving.',
+  aptitude: 'Create exactly 10 aptitude questions: the first 5 must test logical reasoning, and the next 5 must test English comprehension. For English comprehension, provide a short original passage inside each prompt and ask about its meaning, inference, vocabulary, or main idea. Set topic exactly to "Logical Reasoning" for the first 5 and "English Comprehension" for the last 5.',
   technical: 'Create technical questions about the candidate\'s listed software skills and computer science fundamentals.',
   coding: 'Create coding problems appropriate for the candidate\'s listed programming languages and skill level.',
 };
@@ -17,7 +17,7 @@ export function collectResumeSkills(resume) {
   ].filter((skill) => typeof skill === 'string').map((skill) => skill.trim()).filter(Boolean))].slice(0, 40);
 }
 
-export async function generatePrepQuestions({ category, skills, count = 5 }) {
+export async function generatePrepQuestions({ category, skills }) {
   if (!categoryInstructions[category]) {
     return { success: false, data: null, error: 'Choose aptitude, technical, or coding preparation.' };
   }
@@ -29,16 +29,16 @@ export async function generatePrepQuestions({ category, skills, count = 5 }) {
     return { success: false, data: null, error: 'Add skills in Resume Builder or extract them from an uploaded resume before technical or coding practice.' };
   }
 
-  const questionCount = Math.min(10, Math.max(3, Number(count) || 5));
+  const questionCount = 10;
   const result = await requestJsonCompletion({
-    systemPrompt: `You are a placement preparation coach. ${categoryInstructions[category]} Return JSON with a "questions" array. Each item must include prompt, answerKey, explanation, and topic. Add a choices array for multiple-choice questions; for coding problems, describe constraints and examples in the prompt. Do not include personal data or claim questions came from a real exam.`,
+    systemPrompt: `You are a placement preparation coach. ${categoryInstructions[category]} Return exactly 10 items in a JSON "questions" array. Each item must include prompt, answerKey, explanation, and topic. Add a choices array for multiple-choice questions; for coding problems, describe constraints and examples in the prompt. Do not include personal data or claim questions came from a real exam.`,
     userPrompt: JSON.stringify({ category, skills: safeSkills, count: questionCount }),
     temperature: 0.5,
   });
 
   const rawQuestions = Array.isArray(result.data?.questions) ? result.data.questions : [];
-  if (!result.success || rawQuestions.length < 3) {
-    return { success: false, data: null, error: 'The question provider returned an incomplete question set.' };
+  if (!result.success || rawQuestions.length < questionCount) {
+    return { success: false, data: null, error: 'The question provider did not return all 10 questions. Please try again.' };
   }
 
   const questions = rawQuestions.slice(0, questionCount).map((question) => ({
@@ -53,6 +53,26 @@ export async function generatePrepQuestions({ category, skills, count = 5 }) {
 
   if (questions.length < 3) {
     return { success: false, data: null, error: 'The question provider returned malformed questions.' };
+  }
+  if (questions.length !== questionCount) {
+    return { success: false, data: null, error: 'The question provider returned malformed questions. Please try again.' };
+  }
+  if (category === 'aptitude') {
+    const topicCounts = questions.reduce((counts, question) => {
+      const topic = question.topic.toLowerCase();
+      if (topic.includes('english') || topic.includes('comprehension') || topic.includes('reading')) counts.english += 1;
+      else if (topic.includes('logical') || topic.includes('reasoning')) counts.logical += 1;
+      return counts;
+    }, { logical: 0, english: 0 });
+    if (topicCounts.logical !== 5 || topicCounts.english !== 5) {
+      return { success: false, data: null, error: 'The aptitude question set must contain 5 logical reasoning and 5 English comprehension questions. Please try again.' };
+    }
+    questions.forEach((question) => {
+      const topic = question.topic.toLowerCase();
+      question.topic = topic.includes('english') || topic.includes('comprehension') || topic.includes('reading')
+        ? 'English Comprehension'
+        : 'Logical Reasoning';
+    });
   }
   return { success: true, data: { questions }, error: null };
 }

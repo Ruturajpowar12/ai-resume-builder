@@ -5,17 +5,13 @@ import { collectResumeSkills, evaluatePrepAnswers, generatePrepQuestions } from 
 
 export async function generateQuestions(request, response, next) {
   const { category } = request.params;
-  const { resumeId, count } = request.body ?? {};
+  const { resumeId } = request.body ?? {};
   if (!['aptitude', 'technical', 'coding'].includes(category)) {
     return response.status(400).json({ message: 'Choose aptitude, technical, or coding preparation.' });
   }
   if (resumeId !== undefined && (typeof resumeId !== 'string' || !mongoose.isValidObjectId(resumeId))) {
     return response.status(400).json({ message: 'Resume id is invalid.' });
   }
-  if (count !== undefined && (!Number.isInteger(Number(count)) || Number(count) < 3 || Number(count) > 10)) {
-    return response.status(400).json({ message: 'Question count must be between 3 and 10.' });
-  }
-
   try {
     const resumeFilter = { userId: request.userId };
     if (resumeId) resumeFilter._id = resumeId;
@@ -37,7 +33,6 @@ export async function generateQuestions(request, response, next) {
     const generated = await generatePrepQuestions({
       category,
       skills,
-      count: count === undefined ? 5 : Number(count),
     });
     if (!generated.success) return response.status(502).json({ message: generated.error });
 

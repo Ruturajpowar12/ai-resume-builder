@@ -119,7 +119,7 @@ All routes except registration, login, and health require `Authorization: Bearer
 | `GET` | `/api/reports/latest` | Get the latest career report |
 | `GET` | `/api/progress` | Get dashboard milestones and progress metrics |
 
-The question-generation request accepts `{ "resumeId": "...", "count": 5 }` (the resume ID may be omitted to use the latest resume). Evaluation accepts `{ "answers": [{ "questionId": "...", "answer": "..." }] }`. Report generation accepts an optional `{ "resumeId": "..." }`.
+The question-generation request accepts an optional `{ "resumeId": "..." }` and always returns 10 questions (aptitude returns five logical reasoning and five English comprehension questions). Evaluation accepts `{ "answers": [{ "questionId": "...", "answer": "..." }] }`. Report generation accepts an optional `{ "resumeId": "..." }`.
 
 ## Tests and quality checks
 

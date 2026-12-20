@@ -176,6 +176,46 @@ test('uses typed and extracted resume skills for practice preparation', async ()
   assert.match(result.error, /Add skills in Resume Builder/);
 });
 
+test('generates aptitude practice with 5 reasoning and 5 comprehension questions', async (t) => {
+  const original = {
+    baseUrl: env.llmBaseUrl,
+    apiKey: env.llmApiKey,
+    model: env.llmModel,
+    retries: env.llmMaxRetries,
+  };
+  const aptitudeQuestions = Array.from({ length: 10 }, (_, index) => ({
+    prompt: index < 5 ? `Reasoning question ${index + 1}` : `Read this short passage and answer question ${index + 1}`,
+    answerKey: `Answer ${index + 1}`,
+    explanation: 'Practice explanation',
+    topic: index < 5 ? 'Logical Reasoning' : 'English Comprehension',
+  }));
+  const provider = createServer((_request, response) => {
+    response.writeHead(200, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify({ questions: aptitudeQuestions }) } }],
+    }));
+  });
+  await new Promise((resolve) => provider.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    env.llmBaseUrl = original.baseUrl;
+    env.llmApiKey = original.apiKey;
+    env.llmModel = original.model;
+    env.llmMaxRetries = original.retries;
+    await new Promise((resolve, reject) => provider.close((error) => error ? reject(error) : resolve()));
+  });
+
+  env.llmBaseUrl = `http://127.0.0.1:${provider.address().port}/v1`;
+  env.llmApiKey = 'test-only-secret';
+  env.llmModel = 'test-model';
+  env.llmMaxRetries = 0;
+
+  const result = await generatePrepQuestions({ category: 'aptitude', skills: [] });
+  assert.equal(result.success, true);
+  assert.equal(result.data.questions.length, 10);
+  assert.equal(result.data.questions.filter((question) => question.topic === 'Logical Reasoning').length, 5);
+  assert.equal(result.data.questions.filter((question) => question.topic === 'English Comprehension').length, 5);
+});
+
 test('validates editable profile fields and normalizes profile links', () => {
   const result = validateProfileUpdate({
     fullName: 'Riya Sharma',
