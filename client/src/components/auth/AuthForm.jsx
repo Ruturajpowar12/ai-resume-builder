@@ -33,7 +33,7 @@ function AuthForm({ register = false }) {
       <section id="auth-form-content" tabIndex="-1" className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 shadow-lg shadow-slate-900/5 sm:p-8 md:p-10">
         <div className="flex items-center justify-between gap-4">
           <Link to="/" className="text-lg font-bold text-slate-950">CareerPilot <span className="text-emerald-600">AI</span></Link>
-          <ThemeToggle compact />
+          <ThemeToggle />
         </div>
         <h1 className="mt-8 text-3xl font-bold text-slate-950">{register ? "Create your account" : "Welcome back"}</h1>
         <p className="mt-2 text-slate-600">{register ? "Start preparing for your next career move." : "Sign in to continue your placement preparation."}</p>

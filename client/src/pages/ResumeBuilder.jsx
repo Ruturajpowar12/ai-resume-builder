@@ -345,10 +345,6 @@ function ResumeBuilder() {
 
       {(busyAction || error || status || saving) && <div className={`mb-5 rounded-xl px-4 py-3 text-sm ${error ? 'bg-red-50 text-red-800' : 'bg-emerald-50 text-emerald-800'}`} role={error ? 'alert' : 'status'}>{error || (busyAction === 'photo' ? 'Centering and processing photo…' : busyAction === 'import' ? 'Reading and extracting resume…' : busyAction === 'create' ? 'Saving this resume and creating another…' : saving ? 'Saving changes…' : status)}</div>}
 
-      <div className="mb-5 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-950">
-        AI enhancements use information from this resume draft, including your role, skills, education, projects, and experience. Add the facts you want AI to use first. It can rephrase your information, so review every suggestion and keep only details that are accurate.
-      </div>
-
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
         <div><p className="font-semibold text-slate-900">Live sharing</p><p className="mt-1 text-xs text-slate-500">Your resume is private until you turn public sharing on.</p></div>
         <button type="button" role="switch" aria-checked={visibility === 'public'} onClick={toggleSharing} disabled={saving} className={`rounded-full px-4 py-2 text-sm font-semibold ${visibility === 'public' ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'}`}>{visibility === 'public' ? 'Public · turn off' : 'Private · make public'}</button>

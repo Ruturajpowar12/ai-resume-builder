@@ -20,7 +20,7 @@ function Navbar({ app = false }) {
           <ThemeToggle />
         </div>
         <div className="flex items-center gap-2 xl:hidden">
-          <ThemeToggle compact />
+          <ThemeToggle />
           <button type="button" className="grid size-11 place-items-center rounded-lg text-slate-700 hover:bg-slate-100" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="mobile-navigation">
             {menuOpen ? <X /> : <Menu />}
           </button>
