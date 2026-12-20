@@ -10,6 +10,7 @@ import { requestChatCompletion } from '../src/services/llmService.js';
 import { scoreJobMatch } from '../src/services/jobMatchingService.js';
 import { extractResumeText } from '../src/services/resumeParsingService.js';
 import { improveResumeSection } from '../src/services/sectionImprovementService.js';
+import { collectResumeSkills, generatePrepQuestions } from '../src/services/prepService.js';
 import { validateBuilderData } from '../src/services/resumeBuilderService.js';
 import { validateProfileUpdate } from '../src/services/profileService.js';
 
@@ -162,6 +163,17 @@ test('uses resume context for safe AI skills organization', async (t) => {
   assert.equal(result.data.improvedContent, 'React, Node.js, MongoDB');
   assert.match(requestBody.messages[0].content, /comma-separated list/);
   assert.match(requestBody.messages[1].content, /CareerPilot AI/);
+});
+
+test('uses typed and extracted resume skills for practice preparation', async () => {
+  assert.deepEqual(collectResumeSkills({
+    builderData: { skills: ['React', 'Node.js', ''] },
+    extractedData: { skills: ['Node.js', 'MongoDB'] },
+  }), ['React', 'Node.js', 'MongoDB']);
+
+  const result = await generatePrepQuestions({ category: 'technical', skills: [] });
+  assert.equal(result.success, false);
+  assert.match(result.error, /Add skills in Resume Builder/);
 });
 
 test('validates editable profile fields and normalizes profile links', () => {

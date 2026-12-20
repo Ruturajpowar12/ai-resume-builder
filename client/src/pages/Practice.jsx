@@ -65,7 +65,7 @@ function Practice() {
       <div className="mb-8">
         <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">Placement preparation</p>
         <h1 className="mt-2 text-3xl font-bold text-slate-950">Practice with useful feedback</h1>
-        <p className="mt-2 max-w-2xl text-slate-600">Questions are generated from skills in your latest extracted resume. Coding answers are reviewed by AI and are not executed.</p>
+        <p className="mt-2 max-w-2xl text-slate-600">Technical and coding questions use skills saved in your latest resume, whether you typed them in the builder or extracted them from an upload. Aptitude practice works without resume skills. Coding answers are reviewed by AI and are not executed.</p>
       </div>
 
       {error && <p className="mb-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{error}</p>}

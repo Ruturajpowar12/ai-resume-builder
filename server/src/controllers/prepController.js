@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import PrepSession from '../models/PrepSession.js';
 import Resume from '../models/Resume.js';
-import { evaluatePrepAnswers, generatePrepQuestions } from '../services/prepService.js';
+import { collectResumeSkills, evaluatePrepAnswers, generatePrepQuestions } from '../services/prepService.js';
 
 export async function generateQuestions(request, response, next) {
   const { category } = request.params;
@@ -19,14 +19,24 @@ export async function generateQuestions(request, response, next) {
   try {
     const resumeFilter = { userId: request.userId };
     if (resumeId) resumeFilter._id = resumeId;
-    const resume = await Resume.findOne(resumeFilter)
-      .select('extractedData.skills')
-      .sort({ createdAt: -1 });
-    if (!resume) return response.status(404).json({ message: 'Resume not found.' });
+    const skillsFilter = category === 'aptitude' ? {} : {
+      $or: [
+        { 'extractedData.skills.0': { $exists: true } },
+        { 'builderData.skills.0': { $exists: true } },
+      ],
+    };
+    const resume = await Resume.findOne({ ...resumeFilter, ...skillsFilter })
+      .select('builderData.skills extractedData.skills')
+      .sort({ updatedAt: -1 });
+    if (!resume && category !== 'aptitude') {
+      return response.status(400).json({ message: 'Add skills in Resume Builder or extract them from an uploaded resume before technical or coding practice.' });
+    }
+    if (!resume) return response.status(404).json({ message: 'Create or upload a resume before starting aptitude practice.' });
 
+    const skills = collectResumeSkills(resume);
     const generated = await generatePrepQuestions({
       category,
-      skills: resume.extractedData?.skills,
+      skills,
       count: count === undefined ? 5 : Number(count),
     });
     if (!generated.success) return response.status(502).json({ message: generated.error });

@@ -10,6 +10,13 @@ function cleanText(value, maximumLength) {
   return typeof value === 'string' ? value.trim().slice(0, maximumLength) : '';
 }
 
+export function collectResumeSkills(resume) {
+  return [...new Set([
+    ...(Array.isArray(resume?.builderData?.skills) ? resume.builderData.skills : []),
+    ...(Array.isArray(resume?.extractedData?.skills) ? resume.extractedData.skills : []),
+  ].filter((skill) => typeof skill === 'string').map((skill) => skill.trim()).filter(Boolean))].slice(0, 40);
+}
+
 export async function generatePrepQuestions({ category, skills, count = 5 }) {
   if (!categoryInstructions[category]) {
     return { success: false, data: null, error: 'Choose aptitude, technical, or coding preparation.' };
@@ -18,8 +25,8 @@ export async function generatePrepQuestions({ category, skills, count = 5 }) {
   const safeSkills = Array.isArray(skills)
     ? [...new Set(skills.filter((skill) => typeof skill === 'string').map((skill) => skill.trim()).filter(Boolean))].slice(0, 40)
     : [];
-  if (!safeSkills.length) {
-    return { success: false, data: null, error: 'The resume needs extracted skills before question generation.' };
+  if (!safeSkills.length && category !== 'aptitude') {
+    return { success: false, data: null, error: 'Add skills in Resume Builder or extract them from an uploaded resume before technical or coding practice.' };
   }
 
   const questionCount = Math.min(10, Math.max(3, Number(count) || 5));
