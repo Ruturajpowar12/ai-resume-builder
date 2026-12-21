@@ -3,6 +3,14 @@ const skillAliases = new Map([
   ['nodejs', 'node.js'],
   ['oop', 'object-oriented design'],
   ['object oriented design', 'object-oriented design'],
+  ['object-oriented programming', 'object-oriented design'],
+  ['object oriented programming', 'object-oriented design'],
+  ['react.js', 'react'],
+  ['express.js', 'express'],
+  ['expressjs', 'express'],
+  ['rest api', 'rest apis'],
+  ['restful api', 'rest apis'],
+  ['restful apis', 'rest apis'],
   ['c plus plus', 'c++'],
 ]);
 

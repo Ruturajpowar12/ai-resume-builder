@@ -10,17 +10,21 @@ function JobMatches() {
   const [jobCount, setJobCount] = useState(null);
   const [search, setSearch] = useState('');
   const [locationSearch, setLocationSearch] = useState('');
+  const [skillSearch, setSkillSearch] = useState('');
+  const [appliedSkillSearch, setAppliedSkillSearch] = useState('');
+  const [requestVersion, setRequestVersion] = useState(0);
   const [minimumScore, setMinimumScore] = useState('0');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let active = true;
-    getJobMatches(token)
+    getJobMatches(token, undefined, appliedSkillSearch)
       .then((result) => {
         if (active) {
           setMatches(result.matches || []);
           setJobCount(result.jobCount ?? null);
+          setSkillSearch((current) => current || (result.skills || []).join(', '));
         }
       })
       .catch((requestError) => {
@@ -30,7 +34,15 @@ function JobMatches() {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [token]);
+  }, [appliedSkillSearch, requestVersion, token]);
+
+  function handleSkillSearch(event) {
+    event.preventDefault();
+    setLoading(true);
+    setError('');
+    setAppliedSkillSearch(skillSearch.trim());
+    setRequestVersion((current) => current + 1);
+  }
 
   const filteredMatches = useMemo(() => matches.filter(({ job, matchScore }) => {
     const searchableText = `${job.title} ${job.company} ${job.location}`.toLowerCase();
@@ -53,6 +65,15 @@ function JobMatches() {
           {(error.toLowerCase().includes('resume') || error.toLowerCase().includes('skills')) && <Link className="mt-3 inline-block font-semibold text-emerald-800 underline" to="/app/builder/new">Add resume skills</Link>}
         </div>
       )}
+
+      <form onSubmit={handleSkillSearch} className="mb-4 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-end">
+        <label className="flex-1 text-sm font-medium text-slate-700">
+          Match skills
+          <input className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-normal" value={skillSearch} onChange={(event) => setSkillSearch(event.target.value)} placeholder="React, JavaScript, Node.js, MongoDB" maxLength={3000} />
+          <span className="mt-1 block text-xs font-normal text-slate-500">Enter any skills separated by commas. Leave the field as-is to use skills from your latest resume.</span>
+        </label>
+        <button type="submit" className="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800">Find skill matches</button>
+      </form>
 
       <div className="mb-2 flex flex-col gap-3 sm:flex-row">
         <label className="relative flex-1">
