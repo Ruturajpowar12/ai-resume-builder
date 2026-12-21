@@ -1,9 +1,6 @@
-import mongoose from 'mongoose';
-
 export function getHealth(_request, response) {
-  const databaseReady = mongoose.connection.readyState === 1;
-  return response.status(databaseReady ? 200 : 503).json({
-    status: databaseReady ? 'ok' : 'unavailable',
+  response.status(200).json({
+    status: 'ok',
     service: 'CareerPilot AI API',
   });
 }

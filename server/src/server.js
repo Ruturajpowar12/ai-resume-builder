@@ -10,7 +10,7 @@ async function startServer() {
     }
 
     await connectDB();
-    const server = app.listen(env.port, '0.0.0.0');
+    const server = app.listen(env.port);
     await new Promise((resolve, reject) => {
       server.once("listening", resolve);
       server.once("error", reject);

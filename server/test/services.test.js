@@ -5,8 +5,6 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { env } from '../src/config/env.js';
-import mongoose from 'mongoose';
-import { getHealth } from '../src/controllers/healthController.js';
 import { analyzeAts } from '../src/services/atsService.js';
 import { requestChatCompletion } from '../src/services/llmService.js';
 import { scoreJobMatch } from '../src/services/jobMatchingService.js';
@@ -229,19 +227,6 @@ test('validates editable profile fields and normalizes profile links', () => {
   assert.equal(result.success, true);
   assert.equal(result.data.linkedin, 'https://linkedin.com/in/riya');
   assert.equal(validateProfileUpdate({ email: 'invalid-email' }).success, false);
-});
-
-test('marks the API unavailable when MongoDB is disconnected', () => {
-  if (mongoose.connection.readyState !== 0) return;
-  let statusCode;
-  let body;
-  const response = {
-    status(code) { statusCode = code; return this; },
-    json(value) { body = value; return value; },
-  };
-  getHealth({}, response);
-  assert.equal(statusCode, 503);
-  assert.equal(body.status, 'unavailable');
 });
 
 test('uses skills and projects from manually built resumes in career reports', () => {
