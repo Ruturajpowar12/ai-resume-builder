@@ -94,6 +94,7 @@ function ResumeBuilder() {
   const { user, token } = useAuth();
   const createPromise = useRef(null);
   const saveQueue = useRef(Promise.resolve());
+  const autoSaveTimer = useRef(null);
   const [resumeId, setResumeId] = useState(routeResumeId === 'new' ? '' : routeResumeId);
   const [data, setData] = useState(() => emptyData(user));
   const [skillsInput, setSkillsInput] = useState('');
@@ -163,7 +164,8 @@ function ResumeBuilder() {
       draftStored = false;
     }
 
-    const timer = window.setTimeout(async () => {
+    autoSaveTimer.current = window.setTimeout(async () => {
+      autoSaveTimer.current = null;
       if (!draftStored) setError('Browser recovery storage is full. Your latest changes may not recover if you leave before saving.');
       setSaving(true);
       try {
@@ -180,7 +182,10 @@ function ResumeBuilder() {
         setSaving(false);
       }
     }, 750);
-    return () => window.clearTimeout(timer);
+    return () => {
+      if (autoSaveTimer.current !== null) window.clearTimeout(autoSaveTimer.current);
+      autoSaveTimer.current = null;
+    };
   }, [data, ready, resumeId, token, user, visibility]);
 
   function updatePersonal(field, value) {
@@ -206,6 +211,8 @@ function ResumeBuilder() {
 
   async function saveNow(nextVisibility = visibility) {
     if (!resumeId) return null;
+    if (autoSaveTimer.current !== null) window.clearTimeout(autoSaveTimer.current);
+    autoSaveTimer.current = null;
     setSaving(true);
     setError('');
     try {
