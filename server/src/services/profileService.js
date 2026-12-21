@@ -60,29 +60,6 @@ export async function saveUserProfile(userId, values) {
   return user;
 }
 
-// Resume imports only fill blank profile fields; hand-edited profile values stay in control.
-export async function fillProfileFromResume(userId, extractedInfo = {}) {
-  const user = await User.findById(userId);
-  if (!user) return null;
-  const current = user.profile?.toObject?.() || user.profile || {};
-  const validated = validateProfileUpdate(extractedInfo);
-  if (!validated.success) return user;
-  const profile = { ...current };
-  let changed = false;
-  for (const [field, value] of Object.entries(validated.data)) {
-    if (!profile[field] && value) {
-      profile[field] = value;
-      changed = true;
-    }
-  }
-  if (changed) {
-    user.profile = profile;
-    if (!current.fullName && profile.fullName) user.name = profile.fullName;
-    await user.save();
-  }
-  return user;
-}
-
 export function profileResponse(user) {
   const profile = user.profile?.toObject?.() || user.profile || {};
   return {

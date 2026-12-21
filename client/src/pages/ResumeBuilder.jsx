@@ -91,7 +91,7 @@ function hasEntryContext(item, fields) {
 function ResumeBuilder() {
   const { resumeId: routeResumeId } = useParams();
   const navigate = useNavigate();
-  const { user, token, updateUser } = useAuth();
+  const { user, token } = useAuth();
   const createPromise = useRef(null);
   const saveQueue = useRef(Promise.resolve());
   const [resumeId, setResumeId] = useState(routeResumeId === 'new' ? '' : routeResumeId);
@@ -304,8 +304,7 @@ function ResumeBuilder() {
       const uploaded = await uploadResume(file, token);
       const id = uploaded.resume._id;
       await processResume(id, 'parse', token);
-      const extracted = await processResume(id, 'extract', token);
-      if (extracted.user) updateUser(extracted.user);
+      await processResume(id, 'extract', token);
       navigate(`/app/builder/${id}`);
     } catch (importError) {
       setError(importError.message);
