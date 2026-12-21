@@ -5,9 +5,12 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { env } from '../src/config/env.js';
+import mongoose from 'mongoose';
+import { getHealth } from '../src/controllers/healthController.js';
 import { analyzeAts } from '../src/services/atsService.js';
 import { requestChatCompletion } from '../src/services/llmService.js';
 import { scoreJobMatch } from '../src/services/jobMatchingService.js';
+import { getCareerReportResumeData } from '../src/services/careerReportService.js';
 import { extractResumeText } from '../src/services/resumeParsingService.js';
 import { improveResumeSection } from '../src/services/sectionImprovementService.js';
 import { collectResumeSkills, generatePrepQuestions } from '../src/services/prepService.js';
@@ -226,6 +229,35 @@ test('validates editable profile fields and normalizes profile links', () => {
   assert.equal(result.success, true);
   assert.equal(result.data.linkedin, 'https://linkedin.com/in/riya');
   assert.equal(validateProfileUpdate({ email: 'invalid-email' }).success, false);
+});
+
+test('marks the API unavailable when MongoDB is disconnected', () => {
+  if (mongoose.connection.readyState !== 0) return;
+  let statusCode;
+  let body;
+  const response = {
+    status(code) { statusCode = code; return this; },
+    json(value) { body = value; return value; },
+  };
+  getHealth({}, response);
+  assert.equal(statusCode, 503);
+  assert.equal(body.status, 'unavailable');
+});
+
+test('uses skills and projects from manually built resumes in career reports', () => {
+  const result = getCareerReportResumeData({
+    extractedData: { skills: ['JavaScript'], projects: [{ name: 'Imported project', technologies: ['React'] }] },
+    builderData: {
+      skills: ['React', 'JavaScript'],
+      projects: [{ name: 'CareerPilot AI', technologies: ['React', 'Express', 'MongoDB'] }],
+    },
+  });
+
+  assert.deepEqual(result.skills, ['React', 'JavaScript']);
+  assert.deepEqual(result.projects, [
+    { name: 'Imported project', technologies: ['React'] },
+    { name: 'CareerPilot AI', technologies: ['React', 'Express', 'MongoDB'] },
+  ]);
 });
 
 test('reports a rejected LLM key clearly without exposing it', async (t) => {

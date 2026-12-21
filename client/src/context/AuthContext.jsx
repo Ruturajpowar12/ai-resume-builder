@@ -6,8 +6,20 @@ const STORAGE_KEY = "careerpilot-session";
 
 function readSession() {
   try {
-    return JSON.parse(window.localStorage.getItem(STORAGE_KEY)) || null;
+    const session = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
+    if (!session || typeof session.token !== 'string') return null;
+
+    const encodedPayload = session.token.split('.')[1];
+    if (!encodedPayload) throw new Error('Invalid access token');
+    const base64Payload = encodedPayload.replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(window.atob(base64Payload.padEnd(Math.ceil(base64Payload.length / 4) * 4, '=')));
+    if (typeof payload.exp !== 'number' || payload.exp <= Date.now() / 1000) {
+      window.localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+    return session;
   } catch {
+    window.localStorage.removeItem(STORAGE_KEY);
     return null;
   }
 }
