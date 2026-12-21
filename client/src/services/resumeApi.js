@@ -108,6 +108,20 @@ export async function saveBuilderResume(resumeId, data, visibility, token) {
   return readResponse(response);
 }
 
+export async function updateResumeVisibility(resumeId, visibility, token) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/resumes/${resumeId}/visibility`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ visibility }),
+    });
+  } catch {
+    throw new Error('Could not reach CareerPilot AI. Check that the API server is running.');
+  }
+  return readResponse(response);
+}
+
 export async function enhanceResumeSection(resumeId, section, content, token, resumeContext = {}) {
   let response;
   try {

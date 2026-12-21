@@ -7,6 +7,16 @@ import Resume from '../models/Resume.js';
 import { validateBuilderData } from '../services/resumeBuilderService.js';
 import { getResumeFilePath } from '../services/resumeService.js';
 
+export function applyVisibility(resume, visibility) {
+  const wasPublic = resume.visibility === 'public';
+  resume.visibility = visibility;
+  if (visibility === 'public' && (!wasPublic || !resume.publicShareId)) {
+    resume.publicShareId = randomBytes(24).toString('hex');
+  } else if (visibility === 'private') {
+    resume.publicShareId = undefined;
+  }
+}
+
 export async function createBuilderResume(request, response, next) {
   try {
     const resume = await Resume.create({
@@ -48,17 +58,34 @@ export async function saveBuilderResume(request, response, next) {
   try {
     const resume = await Resume.findOne({ _id: request.params.resumeId, userId: request.userId });
     if (!resume) return response.status(404).json({ message: 'Resume not found.' });
-    const wasPublic = resume.visibility === 'public';
     resume.builderData = normalized.data;
-    resume.visibility = visibility;
-    if (visibility === 'public' && (!wasPublic || !resume.publicShareId)) {
-      resume.publicShareId = randomBytes(24).toString('hex');
-    } else if (visibility === 'private') {
-      resume.publicShareId = undefined;
-    }
+    applyVisibility(resume, visibility);
     await resume.save();
     return response.status(200).json({
       resume,
+      shareId: resume.visibility === 'public' ? resume.publicShareId : null,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function updateResumeVisibility(request, response, next) {
+  if (!mongoose.isValidObjectId(request.params.resumeId)) {
+    return response.status(400).json({ message: 'Resume id is invalid.' });
+  }
+  const visibility = request.body?.visibility;
+  if (!['private', 'public'].includes(visibility)) {
+    return response.status(400).json({ message: 'Visibility must be private or public.' });
+  }
+
+  try {
+    const resume = await Resume.findOne({ _id: request.params.resumeId, userId: request.userId });
+    if (!resume) return response.status(404).json({ message: 'Resume not found.' });
+    applyVisibility(resume, visibility);
+    await resume.save();
+    return response.status(200).json({
+      visibility: resume.visibility,
       shareId: resume.visibility === 'public' ? resume.publicShareId : null,
     });
   } catch (error) {

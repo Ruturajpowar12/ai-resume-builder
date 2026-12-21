@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { analyzeResumeAts, extractResume, getAtsReports, improveResume, parseResume, uploadResume } from '../controllers/resumeController.js';
-import { createBuilderResume, deleteResume, getBuilderResume, getPublicResume, saveBuilderResume } from '../controllers/resumeBuilderController.js';
+import { createBuilderResume, deleteResume, getBuilderResume, getPublicResume, saveBuilderResume, updateResumeVisibility } from '../controllers/resumeBuilderController.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
 import { resumeUpload } from '../middleware/resumeUpload.js';
 
@@ -10,6 +10,7 @@ router.post('/builder', requireAuth, createBuilderResume);
 router.get('/public/:shareId', getPublicResume);
 router.get('/:resumeId/builder', requireAuth, getBuilderResume);
 router.put('/:resumeId/builder', requireAuth, saveBuilderResume);
+router.patch('/:resumeId/visibility', requireAuth, updateResumeVisibility);
 router.delete('/:resumeId', requireAuth, deleteResume);
 router.post('/upload', requireAuth, resumeUpload.single('resume'), uploadResume);
 router.post('/:resumeId/parse', requireAuth, parseResume);

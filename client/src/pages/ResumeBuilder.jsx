@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Copy, Download, FilePlus2, FileUp, ImagePlus, LoaderCircle, Plus, Save, Sparkles, Trash2 } from 'lucide-react';
 import ResumeSheet from '../components/resume/ResumeSheet';
 import { useAuth } from '../context/useAuth';
-import { createBuilderResume, enhanceResumeSection, getBuilderResume, processResume, saveBuilderResume, uploadResume } from '../services/resumeApi';
+import { createBuilderResume, enhanceResumeSection, getBuilderResume, processResume, saveBuilderResume, updateResumeVisibility, uploadResume } from '../services/resumeApi';
 import { processProfilePhoto } from '../services/photoService';
 import { getProgress } from '../services/progressApi';
 
@@ -137,7 +137,7 @@ function ResumeBuilder() {
         const loadedData = normalizeData(localDraft?.data || source, user);
         setData(loadedData);
         setSkillsInput(loadedData.skills.join(', '));
-        setVisibility(localDraft?.visibility || result.resume.visibility || 'private');
+        setVisibility(result.resume.visibility || 'private');
         setShareId(result.resume.publicShareId || '');
         if (localDraft) setStatus('Recovered your latest changes from this browser. Saving them now…');
         setResumeId(routeResumeId);
@@ -233,9 +233,24 @@ function ResumeBuilder() {
 
   async function toggleSharing() {
     const nextVisibility = visibility === 'public' ? 'private' : 'public';
-    const result = await saveNow(nextVisibility);
-    if (result && nextVisibility === 'public') setStatus('Your resume is public. Copy the share link below.');
-    if (result && nextVisibility === 'private') setStatus('Your resume is private. The old public link has been revoked.');
+    if (!resumeId) return;
+    if (autoSaveTimer.current !== null) window.clearTimeout(autoSaveTimer.current);
+    autoSaveTimer.current = null;
+    setSaving(true);
+    setError('');
+    try {
+      await saveQueue.current.catch(() => {});
+      const result = await updateResumeVisibility(resumeId, nextVisibility, token);
+      setVisibility(result.visibility);
+      setShareId(result.shareId || '');
+      setStatus(nextVisibility === 'public'
+        ? 'Your resume is public. Copy the share link below.'
+        : 'Your resume is private. The old public link has been revoked.');
+    } catch (sharingError) {
+      setError(sharingError.message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function createAnotherResume() {
