@@ -1,19 +1,5 @@
 [
   {
-    "externalId": "oracle-354715",
-    "title": "Core Infrastructure Engineer 2",
-    "company": "Oracle",
-    "location": "Bengaluru or Hyderabad, India",
-    "employmentType": "full-time",
-    "description": "Oracle Cloud Infrastructure early-career role (0 to 2+ years) developing Java services and web applications. The official posting asks for Java and object-oriented programming, REST APIs, JavaScript or TypeScript, React or Angular, SQL and relational databases, distributed systems basics, Git, debugging, and unit or integration testing. Requires 1+ year of software engineering experience.",
-    "skills": ["Java", "Object-Oriented Design", "REST APIs", "JavaScript", "React", "SQL", "Relational Databases", "Distributed Systems", "Git", "Unit Testing", "Integration Testing", "Debugging"],
-    "applyUrl": "https://careers.oracle.com/en/sites/jobsearch/job/354715/",
-    "sourceUrl": "https://careers.oracle.com/en/sites/jobsearch/job/354715/",
-    "sourceName": "Oracle Careers",
-    "verifiedAt": "2026-12-21T00:00:00.000Z",
-    "isActive": true
-  },
-  {
     "externalId": "amazon-10611128",
     "title": "Software Dev Engineer I, Amazon University Talent Acquisition",
     "company": "Amazon",

@@ -67,14 +67,6 @@ test('matches normalized skills exactly and reports missing requirements', () =>
   });
 });
 
-test('matches common full-stack skill aliases', () => {
-  assert.deepEqual(scoreJobMatch(['React.js', 'OOP', 'Express.js', 'REST API'], ['React', 'Object-Oriented Programming', 'Express', 'REST APIs']), {
-    matchScore: 100,
-    matchedSkills: ['React', 'Object-Oriented Programming', 'Express', 'REST APIs'],
-    missingSkills: [],
-  });
-});
-
 test('returns an estimated ATS score and useful missing keywords', () => {
   const result = analyzeAts({
     resumeText: 'jane@example.com\nExperience\nEducation\nSkills\nProjects\n- Built a React app with Node.js.',

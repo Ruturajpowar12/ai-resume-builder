@@ -1,10 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
-export async function getJobMatches(token, resumeId, skills = '') {
-  const params = new URLSearchParams();
-  if (resumeId) params.set('resumeId', resumeId);
-  if (skills.trim()) params.set('skills', skills.trim());
-  const query = params.size ? `?${params.toString()}` : '';
+export async function getJobMatches(token, resumeId) {
+  const query = resumeId ? `?resumeId=${encodeURIComponent(resumeId)}` : '';
   let response;
   try {
     response = await fetch(`${API_BASE}/jobs/matches${query}`, {
