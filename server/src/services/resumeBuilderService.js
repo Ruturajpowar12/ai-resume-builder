@@ -13,9 +13,10 @@ function cleanUrl(value, label) {
   const url = stringField(value, label, 500);
   if (typeof url === 'object') return url;
   if (!url) return '';
+  const candidate = /^[a-z][a-z\d+.-]*:\/\//i.test(url) ? url : `https://${url}`;
   try {
-    const parsed = new URL(url);
-    return ['http:', 'https:'].includes(parsed.protocol) ? url : { error: `${label} must use HTTP or HTTPS.` };
+    const parsed = new URL(candidate);
+    return ['http:', 'https:'].includes(parsed.protocol) ? parsed.href : { error: `${label} must use HTTP or HTTPS.` };
   } catch {
     return { error: `${label} must be a valid URL.` };
   }

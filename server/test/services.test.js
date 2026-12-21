@@ -125,6 +125,30 @@ test('accepts the Classic resume template', () => {
   assert.equal(result.data.template, 'classic');
 });
 
+test('adds HTTPS to bare project domains and rejects invalid project URLs', () => {
+  const base = {
+    personalInfo: {},
+    summary: '',
+    experience: [],
+    education: [],
+    projects: [{ name: 'Demo', type: 'Web', description: '', url: 'github.com/example/demo', technologies: [] }],
+    skills: [],
+    template: 'classic',
+    accentColor: '#059669',
+  };
+
+  const valid = validateBuilderData(base);
+  assert.equal(valid.success, true);
+  assert.equal(valid.data.projects[0].url, 'https://github.com/example/demo');
+
+  const invalid = validateBuilderData({
+    ...base,
+    projects: [{ ...base.projects[0], url: 'not a url' }],
+  });
+  assert.equal(invalid.success, false);
+  assert.equal(invalid.error, 'Project URL must be a valid URL.');
+});
+
 test('uses resume context for safe AI skills organization', async (t) => {
   const original = {
     baseUrl: env.llmBaseUrl,

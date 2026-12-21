@@ -11,6 +11,35 @@ async function readResponse(response) {
   return result;
 }
 
+function normalizeHttpUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return value;
+  const trimmed = value.trim();
+  const candidate = /^[a-z][a-z\d+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (!['http:', 'https:'].includes(parsed.protocol)) return trimmed;
+    if (!parsed.hostname.includes('.') && parsed.hostname !== 'localhost') return trimmed;
+    return parsed.href;
+  } catch {
+    return trimmed;
+  }
+}
+
+function normalizeBuilderUrls(data) {
+  return {
+    ...data,
+    personalInfo: {
+      ...data.personalInfo,
+      linkedin: normalizeHttpUrl(data.personalInfo?.linkedin),
+      website: normalizeHttpUrl(data.personalInfo?.website),
+    },
+    projects: (data.projects || []).map((project) => ({
+      ...project,
+      url: normalizeHttpUrl(project.url),
+    })),
+  };
+}
+
 export async function uploadResume(file, token) {
   const formData = new FormData();
   formData.append("resume", file);
@@ -71,7 +100,7 @@ export async function saveBuilderResume(resumeId, data, visibility, token) {
     response = await fetch(`${API_BASE}/resumes/${resumeId}/builder`, {
       method: 'PUT',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ data, visibility }),
+      body: JSON.stringify({ data: normalizeBuilderUrls(data), visibility }),
     });
   } catch {
     throw new Error('Could not reach CareerPilot AI. Check that the API server is running.');
