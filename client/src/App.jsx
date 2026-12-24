@@ -10,8 +10,6 @@ const Preview = lazy(() => import('./pages/Preview'));
 const Login = lazy(() => import('./pages/Login'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const Register = lazy(() => import('./pages/Register'));
-const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
-const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const ProtectedRoute = lazy(() => import('./components/auth/ProtectedRoute'));
 const GuestRoute = lazy(() => import('./components/auth/GuestRoute'));
 const ATSReport = lazy(() => import('./pages/ATSReport'));
@@ -33,8 +31,6 @@ function App() {
         <Route path="/" element={<GuestRoute><Home /></GuestRoute>} />
         <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
         <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
-        <Route path="/forgot-password" element={<GuestRoute><ForgotPassword /></GuestRoute>} />
-        <Route path="/reset-password" element={<GuestRoute><ResetPassword /></GuestRoute>} />
         <Route
           path="/app"
           element={

@@ -24,11 +24,3 @@ export async function submitAuthForm(path, values) {
   if (!response.ok) throw new Error(result.message || "Authentication failed.");
   return result;
 }
-
-export function requestPasswordReset(email) {
-  return submitAuthForm('forgot-password', { email });
-}
-
-export function changePasswordWithResetToken(token, password) {
-  return submitAuthForm('reset-password', { token, password });
-}
