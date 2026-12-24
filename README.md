@@ -72,6 +72,11 @@ See [`server/.env.example`](server/.env.example) and [`client/.env.example`](cli
 | `MONGODB_URI` | MongoDB connection string |
 | `JWT_SECRET` | Private signing secret for access tokens |
 | `JWT_EXPIRES_IN` | Token lifetime, default `1d` |
+| `MAIL_HOST` | SMTP host used for password reset email |
+| `MAIL_PORT` | SMTP port, usually `587` or `465` |
+| `MAIL_USER` | SMTP account username |
+| `MAIL_PASSWORD` | SMTP password or provider app password |
+| `MAIL_FROM` | Sender address shown in reset emails |
 | `LLM_BASE_URL` | OpenAI-compatible API base URL |
 | `LLM_API_KEY` | Private provider key |
 | `LLM_MODEL` | Provider model identifier |
@@ -79,6 +84,8 @@ See [`server/.env.example`](server/.env.example) and [`client/.env.example`](cli
 | `LLM_MAX_RETRIES` | Retry count for temporary provider failures |
 
 Vite exposes variables prefixed with `VITE_` to browser code. Never put provider or JWT secrets in a `VITE_` variable.
+
+Password reset links expire after 30 minutes and can be used once. Configure the SMTP variables in `server/.env` before requesting a reset. For Gmail, use an app password instead of the account password.
 
 ## Architecture
 
