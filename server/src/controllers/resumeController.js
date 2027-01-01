@@ -9,7 +9,7 @@ import { getResumeFilePath, saveUploadedResume } from '../services/resumeService
 
 export async function uploadResume(request, response, next) {
   if (!request.file) {
-    return response.status(400).json({ message: 'Choose a PDF or DOCX resume to upload.' });
+    return response.status(400).json({ message: 'Choose a PDF, DOCX, JPG, PNG, or WebP resume to upload.' });
   }
 
   try {

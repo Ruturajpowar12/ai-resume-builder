@@ -52,11 +52,29 @@ test('parses readable PDF text', async (t) => {
   assert.match(text, /Node\.js/);
 });
 
+test('extracts resume text from an uploaded image through the configured vision API', async (t) => {
+  const filePath = await withTempFile(t, 'resume.png', Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, options) => {
+    const request = JSON.parse(options.body);
+    assert.equal(request.messages[0].content[1].image_url.url, `data:image/png;base64,${Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).toString('base64')}`);
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'Candidate Name\nSkills\nReact, Node.js' } }] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  const text = await extractResumeText(filePath, 'image/png');
+  assert.match(text, /Candidate Name/);
+  assert.match(text, /React, Node\.js/);
+});
+
 test('rejects unsupported resume types with a client-safe error', async (t) => {
   const filePath = await withTempFile(t, 'resume.txt', Buffer.from('resume text'));
   await assert.rejects(
     extractResumeText(filePath, 'text/plain'),
-    (error) => error.statusCode === 422 && /PDF and DOCX/.test(error.message),
+    (error) => error.statusCode === 422 && /PDF, DOCX/.test(error.message),
   );
 });
 

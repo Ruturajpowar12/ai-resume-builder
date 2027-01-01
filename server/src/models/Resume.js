@@ -155,7 +155,7 @@ const resumeSchema = new mongoose.Schema(
     mimeType: {
       type: String,
       required() { return !this.isBuilderOnly; },
-      enum: ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+      enum: ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/jpeg', 'image/png', 'image/webp'],
     },
     fileSize: {
       type: Number,

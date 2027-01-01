@@ -10,6 +10,10 @@ mkdirSync(uploadDirectory, { recursive: true });
 const allowedTypes = new Map([
   ['.pdf', 'application/pdf'],
   ['.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  ['.jpg', 'image/jpeg'],
+  ['.jpeg', 'image/jpeg'],
+  ['.png', 'image/png'],
+  ['.webp', 'image/webp'],
 ]);
 
 const storage = multer.diskStorage({
@@ -23,7 +27,7 @@ const storage = multer.diskStorage({
 function fileFilter(_request, file, callback) {
   const extension = path.extname(file.originalname).toLowerCase();
   if (allowedTypes.get(extension) !== file.mimetype) {
-    const error = new Error('Upload a PDF or DOCX file.');
+    const error = new Error('Upload a PDF, DOCX, JPG, PNG, or WebP resume.');
     error.statusCode = 400;
     return callback(error);
   }

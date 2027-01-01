@@ -360,7 +360,7 @@ function ResumeBuilder() {
           <button type="button" onClick={createAnotherResume} disabled={Boolean(busyAction) || saving} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-wait disabled:opacity-50"><FilePlus2 size={16} />New resume</button>
           <LinkButton href={resumeId ? `/app/resume/${resumeId}/ats` : undefined} disabled={!resumeId} label="Check ATS" />
           <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"><Download size={16} /> Download / print</button>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"><FileUp size={16} />Import PDF/DOCX<input type="file" className="sr-only" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={handleImport} disabled={Boolean(busyAction)} /></label>
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"><FileUp size={16} />Import resume<input type="file" className="sr-only" accept=".pdf,.docx,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png,image/webp" onChange={handleImport} disabled={Boolean(busyAction)} /></label>
         </div>
       </div>
 
