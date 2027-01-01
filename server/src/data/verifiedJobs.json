@@ -24,7 +24,8 @@
     "sourceUrl": "https://www.amazon.jobs/en/jobs/10611128/software-dev-engineer-i-amazon-university-talent-acquisition",
     "sourceName": "Amazon.jobs",
     "verifiedAt": "2026-12-07T00:00:00.000Z",
-    "isActive": true
+    "isActive": true,
+    "category": "technical"
   },
   {
     "externalId": "amazon-10623018",
@@ -38,7 +39,8 @@
     "sourceUrl": "https://www.amazon.jobs/en/jobs/10623018/software-dev-engineer-i-amazon-university-talent-acquisition",
     "sourceName": "Amazon.jobs",
     "verifiedAt": "2026-12-20T00:00:00.000Z",
-    "isActive": true
+    "isActive": true,
+    "category": "technical"
   },
   {
     "externalId": "amazon-10627794",
@@ -52,7 +54,8 @@
     "sourceUrl": "https://www.amazon.jobs/en/jobs/10627794/sde-i-intern-amazon-university-talent-acquisition",
     "sourceName": "Amazon.jobs",
     "verifiedAt": "2026-12-20T00:00:00.000Z",
-    "isActive": true
+    "isActive": true,
+    "category": "technical"
   },
   {
     "externalId": "amazon-10517894",
@@ -66,7 +69,8 @@
     "sourceUrl": "https://www.amazon.jobs/en/jobs/10517894/software-development-engineer-intern-jan-2027-6-month-amazon-university-talent-acquisition",
     "sourceName": "Amazon.jobs",
     "verifiedAt": "2026-12-20T00:00:00.000Z",
-    "isActive": true
+    "isActive": true,
+    "category": "technical"
   },
   {
     "externalId": "cognizant-20000393871",
@@ -80,7 +84,8 @@
     "sourceUrl": "https://careers.cognizant.com/india-en/jobs/20000393871/software-engineer/",
     "sourceName": "Cognizant Careers",
     "verifiedAt": "2026-12-20T00:00:00.000Z",
-    "isActive": true
+    "isActive": true,
+    "category": "technical"
   },
   {
     "externalId": "cognizant-20000392815",
@@ -94,6 +99,22 @@
     "sourceUrl": "https://careers.cognizant.com/india-en/jobs/20000392815/software-engineer/",
     "sourceName": "Cognizant Careers",
     "verifiedAt": "2026-12-20T00:00:00.000Z",
+    "isActive": true,
+    "category": "technical"
+  }
+  ,{
+    "externalId": "amazon-10558790",
+    "title": "Advocacy Operations Associate",
+    "company": "Amazon",
+    "location": "Hyderabad, India",
+    "employmentType": "full-time",
+    "category": "non-technical",
+    "description": "Operations role supporting Amazon Flex delivery partner experience. The employer lists a bachelor's degree and Microsoft Office experience as basic qualifications. The role also calls for clear written and verbal communication, work planning, prioritization, stakeholder responses, record keeping, and meeting service and quality goals.",
+    "skills": ["Bachelor's degree", "Microsoft Office", "Written communication", "Verbal communication", "Work planning", "Prioritization", "Stakeholder communication", "Record keeping", "SLA management", "Quality assurance"],
+    "applyUrl": "https://www.amazon.jobs/en/jobs/10558790/advocacy-operations-associate",
+    "sourceUrl": "https://www.amazon.jobs/en/jobs/10558790/advocacy-operations-associate",
+    "sourceName": "Amazon.jobs",
+    "verifiedAt": "2027-01-01T00:00:00.000Z",
     "isActive": true
   }
 ]

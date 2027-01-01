@@ -40,6 +40,8 @@ export async function getJobMatches(request, response, next) {
         company: job.company,
         location: job.location,
         employmentType: job.employmentType,
+        category: job.category || 'technical',
+        requiredSkills: job.skills,
         applyUrl: job.applyUrl,
         sourceUrl: job.sourceUrl,
         sourceName: job.sourceName,

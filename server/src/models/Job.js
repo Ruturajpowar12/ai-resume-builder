@@ -31,6 +31,12 @@ const jobSchema = new mongoose.Schema(
       enum: ['full-time', 'internship', 'contract'],
       required: true,
     },
+    category: {
+      type: String,
+      enum: ['technical', 'non-technical'],
+      default: 'technical',
+      required: true,
+    },
     description: {
       type: String,
       required: true,

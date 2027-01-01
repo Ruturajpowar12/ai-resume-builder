@@ -14,6 +14,7 @@ import { improveResumeSection } from '../src/services/sectionImprovementService.
 import { collectResumeSkills, generatePrepQuestions } from '../src/services/prepService.js';
 import { validateBuilderData } from '../src/services/resumeBuilderService.js';
 import { validateProfileUpdate } from '../src/services/profileService.js';
+import verifiedJobs from '../src/data/verifiedJobs.json' with { type: 'json' };
 
 function makeOnePagePdf(text) {
   const stream = `BT /F1 12 Tf 50 250 Td (${text}) Tj ET`;
@@ -84,6 +85,14 @@ test('matches normalized skills exactly and reports missing requirements', () =>
     matchedSkills: ['JavaScript', 'Node.js', 'Java'],
     missingSkills: ['Python'],
   });
+});
+
+test('verified job seed includes technical and non-technical roles with required skills', () => {
+  assert.ok(verifiedJobs.some((job) => job.category === 'technical'));
+  const nonTechnicalJob = verifiedJobs.find((job) => job.category === 'non-technical');
+  assert.ok(nonTechnicalJob);
+  assert.ok(nonTechnicalJob.skills.length > 0);
+  assert.match(nonTechnicalJob.applyUrl, /^https:\/\//);
 });
 
 test('returns an estimated ATS score and useful missing keywords', () => {
