@@ -14,7 +14,7 @@ import { improveResumeSection } from '../src/services/sectionImprovementService.
 import { collectResumeSkills, generatePrepQuestions } from '../src/services/prepService.js';
 import { validateBuilderData } from '../src/services/resumeBuilderService.js';
 import { validateProfileUpdate } from '../src/services/profileService.js';
-import verifiedJobs from '../src/data/verifiedJobs.json' with { type: 'json' };
+import { findResumeRelevantJobs } from '../src/services/jobDiscoveryService.js';
 
 function makeOnePagePdf(text) {
   const stream = `BT /F1 12 Tf 50 250 Td (${text}) Tj ET`;
@@ -87,12 +87,36 @@ test('matches normalized skills exactly and reports missing requirements', () =>
   });
 });
 
-test('verified job seed includes technical and non-technical roles with required skills', () => {
-  assert.ok(verifiedJobs.some((job) => job.category === 'technical'));
-  const nonTechnicalJob = verifiedJobs.find((job) => job.category === 'non-technical');
-  assert.ok(nonTechnicalJob);
-  assert.ok(nonTechnicalJob.skills.length > 0);
-  assert.match(nonTechnicalJob.applyUrl, /^https:\/\//);
+test('job discovery only returns AI-ranked source listings that match resume skills', async (t) => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).startsWith('https://remotive.com/')) {
+      return new Response(JSON.stringify({ jobs: [{
+        id: 7001,
+        title: 'React Developer',
+        company_name: 'Example Hiring',
+        candidate_required_location: 'Worldwide',
+        category: 'Software Development',
+        job_type: 'full_time',
+        tags: ['React'],
+        description: '<p>Build products with React.</p>',
+        url: 'https://remotive.com/remote-jobs/software-dev/react-developer-7001',
+      }] }), { status: 200 });
+    }
+    if (String(url).startsWith('https://www.arbeitnow.com/')) {
+      return new Response(JSON.stringify({ data: [] }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ matches: [{
+      id: 'remotive-7001', requiredSkills: ['React'], reason: 'The role directly asks for React.'
+    }] }) } }] }), { status: 200 });
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  const result = await findResumeRelevantJobs(['React', 'Java']);
+  assert.equal(result.matches.length, 1);
+  assert.equal(result.matches[0].job.externalId, 'remotive-7001');
+  assert.deepEqual(result.matches[0].matchedSkills, ['React']);
+  assert.equal(result.matches[0].job.sourceName, 'Remotive');
 });
 
 test('returns an estimated ATS score and useful missing keywords', () => {

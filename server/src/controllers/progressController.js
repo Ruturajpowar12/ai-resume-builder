@@ -1,8 +1,6 @@
 import CareerReport from '../models/CareerReport.js';
-import Job from '../models/Job.js';
 import PrepSession from '../models/PrepSession.js';
 import Resume from '../models/Resume.js';
-import { scoreJobMatch } from '../services/jobMatchingService.js';
 
 export async function getProgress(request, response, next) {
   try {
@@ -24,29 +22,16 @@ export async function getProgress(request, response, next) {
       ? Math.round(completedSessions.reduce((total, session) => total + session.finalScore, 0) / completedSessions.length)
       : null;
 
-    let jobMatches = [];
     const skills = [...new Set([
       ...(latestResume?.extractedData?.skills || []),
       ...(latestResume?.builderData?.skills || []),
     ])];
-    if (skills.length) {
-      const jobs = await Job.find({ isActive: true }).sort({ verifiedAt: -1 }).limit(200).lean();
-      jobMatches = jobs.map((job) => ({
-        externalId: job.externalId,
-        title: job.title,
-        company: job.company,
-        applyUrl: job.applyUrl,
-        ...scoreJobMatch(skills, job.skills),
-      })).sort((first, second) => second.matchScore - first.matchScore).slice(0, 3);
-    }
-
     return response.status(200).json({
       metrics: {
         resumeCount,
         estimatedAtsScore: latestAtsReport?.score ?? null,
         completedPracticeSessions: completedSessions.length,
         averagePracticeScore,
-        latestJobMatchScore: jobMatches[0]?.matchScore ?? null,
       },
       latestResume: latestResume ? {
         id: latestResume.id,
@@ -77,7 +62,6 @@ export async function getProgress(request, response, next) {
         score: session.finalScore,
         createdAt: session.createdAt,
       })),
-      jobMatches,
       latestReport: latestReport ? { summary: latestReport.summary, generatedAt: latestReport.generatedAt } : null,
     });
   } catch (error) {

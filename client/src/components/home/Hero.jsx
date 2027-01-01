@@ -5,7 +5,7 @@ import Navbar from "../layout/Navbar";
 const features = [
   { icon: FileText, title: "Build your resume", text: "Create a clear, focused resume you can improve over time." },
   { icon: Target, title: "Check ATS readiness", text: "Review job keyword coverage and get practical fixes." },
-  { icon: BriefcaseBusiness, title: "Find relevant roles", text: "Compare your skills with verified job listings." },
+  { icon: BriefcaseBusiness, title: "Find relevant roles", text: "Search live listings and match them to your resume skills." },
   { icon: BrainCircuit, title: "Practice with purpose", text: "Prepare for aptitude, technical, and coding rounds." },
 ];
 

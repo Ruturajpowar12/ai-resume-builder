@@ -50,16 +50,9 @@ npm run dev
 
 Vite prints the local client URL (normally `http://localhost:5173`). The API URL can be changed with `client/.env` using `VITE_API_URL`; the default is `http://localhost:3000/api`.
 
-### Seed verified jobs
+### Live resume-based job matching
 
-After MongoDB is available, seed or refresh the curated listings:
-
-```powershell
-cd server
-npm run seed:jobs
-```
-
-The seed script upserts by employer job ID. Each listing includes its employer source and apply link. Review those official pages before refreshing the dataset; do not add unverified or invented jobs.
+The jobs page fetches listings from public job sources for each request, asks the configured LLM to rank only those source results against the latest resume skills, and returns only source-backed matches. Job listings are not written to MongoDB or stored in a local seed file. Remotive listings link back to Remotive as required by its public API terms. Live matching needs outbound API access and configured LLM credentials.
 
 ## Environment variables
 
@@ -89,9 +82,9 @@ flowchart LR
   API --> Controllers[MVC controllers]
   Controllers --> Services[Parsing, ATS, matching and AI services]
   Services --> Mongo[(MongoDB with Mongoose)]
-  Services --> Files[PDF and DOCX parsers]
+  Services --> Files[PDF DOCX and image parsers]
   Services --> LLM[OpenAI-compatible LLM API]
-  Jobs[Verified job seed JSON] --> Mongo
+  Services --> PublicJobs[Public live job APIs]
 ```
 
 The server keeps HTTP routes, request controllers, feature services, and Mongoose models in separate folders under `server/src/`. LLM output is parsed and checked before it is stored or returned.
@@ -105,13 +98,13 @@ All routes except registration, login, and health require `Authorization: Bearer
 | `POST` | `/api/auth/register` | Create an account |
 | `POST` | `/api/auth/login` | Log in and receive a JWT |
 | `GET` | `/api/health` | Check API status |
-| `POST` | `/api/resumes/upload` | Upload a PDF or DOCX resume (`resume` multipart field) |
+| `POST` | `/api/resumes/upload` | Upload a PDF, DOCX, JPG, PNG, or WebP resume (`resume` multipart field) |
 | `POST` | `/api/resumes/:resumeId/parse` | Extract text from the uploaded file |
 | `POST` | `/api/resumes/:resumeId/extract` | Extract skills, education, projects, and experience |
 | `POST` | `/api/resumes/:resumeId/improve` | Improve one resume section |
 | `POST` | `/api/resumes/:resumeId/ats` | Create an estimated ATS analysis from a job description |
 | `GET` | `/api/resumes/:resumeId/ats` | List saved ATS reports |
-| `GET` | `/api/jobs/matches?resumeId=...` | Match verified jobs to a resume (uses latest resume if omitted) |
+| `GET` | `/api/jobs/matches?resumeId=...` | Search live public job feeds and return AI-ranked resume skill matches (uses latest resume if omitted) |
 | `POST` | `/api/prep/aptitude/questions` | Generate aptitude questions |
 | `POST` | `/api/prep/technical/questions` | Generate technical questions |
 | `POST` | `/api/prep/coding/questions` | Generate coding questions |

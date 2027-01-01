@@ -55,7 +55,7 @@ function Dashboard() {
           <MetricCard icon={FileText} label="Resumes" value={data.metrics.resumeCount} detail="Uploaded to your workspace" />
           <MetricCard icon={Target} label="Estimated ATS score" value={data.metrics.estimatedAtsScore === null ? '—' : `${data.metrics.estimatedAtsScore}%`} detail="From your latest report" />
           <MetricCard icon={CheckCircle2} label="Practice sessions" value={data.metrics.completedPracticeSessions} detail={data.metrics.averagePracticeScore === null ? 'Complete a practice set to score it' : `Average score ${data.metrics.averagePracticeScore}%`} />
-          <MetricCard icon={BriefcaseBusiness} label="Top job match" value={data.metrics.latestJobMatchScore === null ? '—' : `${data.metrics.latestJobMatchScore}%`} detail="Based on your resume skills" />
+          <MetricCard icon={BriefcaseBusiness} label="Job matches" value={<Link to="/app/jobs" className="text-base font-semibold text-emerald-700 hover:underline">Find matches</Link>} detail="Fresh results from live listings" />
         </section>
 
         <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
@@ -77,10 +77,7 @@ function Dashboard() {
           </section>
 
           <div className="space-y-5">
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold text-slate-900">Top verified job matches</h2><Link className="text-sm font-semibold text-emerald-700 hover:underline" to="/app/jobs">See all</Link></div>
-              {data.jobMatches.length ? <ul className="mt-4 space-y-3">{data.jobMatches.map((job) => <li className="rounded-xl bg-slate-50 p-4" key={job.externalId}><div className="flex items-start justify-between gap-3"><div><p className="font-semibold text-slate-900">{job.title}</p><p className="mt-1 text-sm text-slate-600">{job.company}</p></div><span className="shrink-0 rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-800">{job.matchScore}%</span></div><a className="mt-2 inline-block text-sm font-medium text-emerald-800 hover:underline" href={job.applyUrl} target="_blank" rel="noreferrer">Employer posting</a></li>)}</ul> : <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">Extract skills from a resume to see matches from verified listings.</p>}
-            </section>
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><h2 className="text-lg font-semibold text-slate-900">Find resume-related jobs</h2><p className="mt-2 text-sm leading-6 text-slate-600">Search live listings for roles that match skills in your resume. Results are not saved in your account.</p><Link className="mt-4 inline-flex rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800" to="/app/jobs">Find matching jobs</Link></section>
 
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold text-slate-900">Recent practice</h2><Link className="text-sm font-semibold text-emerald-700 hover:underline" to="/app/practice">Practice now</Link></div>
